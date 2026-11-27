@@ -8,7 +8,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.db.models import Avg, Count, Max, Min, Q
 from django.http import HttpResponse
 from django.utils import timezone
@@ -16,6 +16,7 @@ from django.utils.dateparse import parse_datetime
 from .models import ConfiguracaoSistema, LeituraSensor
 from .sugestoes import gerar_sugestoes
 from .vazao import vazao_por_nivel, NIVEL_MAXIMO_CM
+from .dosagem import calcular as calcular_dosagem
 import json
 import secrets
 
@@ -135,6 +136,16 @@ class ReceberDadosESP32(APIView):
             convertida = vazao_por_nivel(dados.get('nivel_cm'))
             if convertida is not None:
                 dados['vazao_ls'] = convertida
+
+        # Fila offline do ESP32: se a resposta se perdeu na rede, ele reenvia a
+        # mesma leitura (mesmo horário). Devolve a já gravada em vez de duplicar.
+        if dados.get('horario'):
+            horario = _horario_da_leitura(dados.get('horario'))
+            existente = LeituraSensor.objects.filter(
+                origem=LeituraSensor.ORIGEM_SENSOR, horario=horario).first()
+            if existente:
+                return Response({"message": "Leitura já registrada.", "id": existente.pk},
+                                status=status.HTTP_200_OK)
 
         serializer = LeituraSensorSerializer(data=dados)
         if not serializer.is_valid():
@@ -257,6 +268,9 @@ def dashboard(request):
         anterior = (LeituraSensor.objects
                     .exclude(horario=None)
                     .exclude(**{campo: None})
+                    # Os tiles mostram a água tratada: amostras de etapas
+                    # intermediárias não entram.
+                    .exclude(ponto_coleta__in=LeituraSensor.ETAPAS_SEM_PORTARIA)
                     .order_by('-horario')
                     .values('id', 'horario', campo)
                     .first())
@@ -270,6 +284,39 @@ def dashboard(request):
                 # "está conforme agora", que é o que não se sabe.
                 'atual': bool(ultima_leitura and anterior['id'] == ultima_leitura.id),
             }
+
+    # Painel lateral do dashboard: os quatro parâmetros da portaria com a
+    # régua do limite legal. A escala da barra põe o limite em ~2/3 da
+    # largura, para sobrar espaço visível acima dele.
+    PARAMETROS_PAINEL = [
+        # nome, campo, chave em ultimas_medidas, unidade, casas, escala, (mín, máx), faixa
+        ('pH',             'ph',                 'ph',       '',     2, 14,   (6.0, 9.5),  'Faixa de 6,0 a 9,5'),
+        ('Cloro residual', 'cloro_residual_mgl', 'cloro',    'mg/L', 2, 7.5,  (0.2, 5.0),  'Faixa de 0,2 a 5,0 mg/L'),
+        ('Cor aparente',   'cor_uh',             'cor',      'uH',   1, 22.5, (None, 15),  'Até 15 uH'),
+        ('Turbidez',       'turbidez_ntu',       'turbidez', 'NTU',  2, 7.5,  (None, 5.0), 'Até 5,0 NTU'),
+    ]
+
+    def _br(v, casas):
+        return f"{v:.{casas}f}".replace('.', ',')
+
+    parametros_painel = []
+    for nome, campo, chave, unidade, casas, escala, (minimo, maximo), faixa in PARAMETROS_PAINEL:
+        valor = getattr(ultima_leitura, campo, None) if ultima_leitura else None
+        ant = ultimas_medidas.get(chave)
+        ok = None
+        if valor is not None:
+            ok = (minimo is None or valor >= minimo) and valor <= maximo
+        limites = '|'.join(f"{x:g}".replace('.', ',') for x in (minimo, maximo) if x is not None)
+        parametros_painel.append({
+            'nome': nome, 'unidade': unidade, 'faixa': faixa,
+            'valor': valor, 'ok': ok,
+            'valor_fmt': _br(valor, casas) if valor is not None else '',
+            'fill': f"{min(max(valor / escala * 100, 2), 100):.1f}" if valor is not None else '0',
+            'escala': f"{escala:g}", 'limites': limites,
+            'antigo': bool(ant and not ant['atual']),
+            'antigo_fmt': _br(ant['valor'], casas) if ant else '',
+            'antigo_quando': ant['quando'] if ant else None,
+        })
 
     # Leituras sem veredito (só nível/turbidez do sensor) ficam fora da
     # conta: incluí-las como alerta inventaria problema que não houve, e
@@ -297,6 +344,14 @@ def dashboard(request):
         amostras_realizadas = amostras_qs.filter(horario__year=hoje.year).count()
         amostras_rotulo = 'no ano'
 
+    # Contador do sensor (bolinha menor do hero): leituras enviadas pelo
+    # ESP32 no mês corrente, quantas hoje e se ele mandou algo na última hora.
+    sensor_qs = LeituraSensor.objects.filter(origem=LeituraSensor.ORIGEM_SENSOR)
+    sensor_total = sensor_qs.filter(horario__year=hoje.year, horario__month=hoje.month).count()
+    sensor_hoje = sensor_qs.filter(horario__date=hoje.date()).count()
+    sensor_ultima = sensor_qs.exclude(horario=None).order_by('-horario').first()
+    sensor_online = bool(sensor_ultima and hoje - sensor_ultima.horario <= timedelta(hours=1))
+
     amostras_restantes = max(AMOSTRAS_EXIGIDAS - amostras_realizadas, 0)
     amostras_pct = round(
         min(amostras_realizadas / AMOSTRAS_EXIGIDAS, 1) * 100, 1
@@ -304,7 +359,7 @@ def dashboard(request):
 
     # Avaliação parâmetro a parâmetro da última leitura, para o hero dizer
     # exatamente o que está fora em vez de falar só de turbidez.
-    if ultima_leitura:
+    if ultima_leitura and ultima_leitura.avalia_portaria:
         parametros = avaliar_parametros({
             'turbidez_ntu':       ultima_leitura.turbidez_ntu,
             'ph':                 ultima_leitura.ph,
@@ -335,6 +390,13 @@ def dashboard(request):
         'qtd_fora': len(fora),
         'qtd_ok': len(medidos) - len(fora),
         'tudo_conforme': bool(medidos) and not fora,
+        'sem_avaliacao': not medidos,
+        'dosagem': calcular_dosagem(),
+        'ultima_etapa': ultima_leitura.etapa_rotulo if ultima_leitura else '',
+        'sensor_total': sensor_total,
+        'sensor_hoje': sensor_hoje,
+        'sensor_ultima': sensor_ultima.horario if sensor_ultima else None,
+        'sensor_online': sensor_online,
         'amostras_exigidas': AMOSTRAS_EXIGIDAS,
         'amostras_realizadas': amostras_realizadas,
         'amostras_restantes': amostras_restantes,
@@ -350,6 +412,7 @@ def dashboard(request):
         'fonte_vazao': fonte_vazao,
         'fonte_vazao_antiga': fonte_vazao_antiga,
         'ultimas_medidas': ultimas_medidas,
+        'parametros_painel': parametros_painel,
         'resumo_json': json.dumps({
             'turbidez': resumo_turbidez,
             'vazao': resumo_vazao,
@@ -385,6 +448,16 @@ def nova_leitura(request):
         if tipo_reservatorio not in validos:
             tipo_reservatorio = None
 
+        # Etapa do tratamento em que a amostra foi coletada (obrigatória).
+        ponto_coleta = request.POST.get('ponto_coleta', '').strip()
+        if ponto_coleta not in dict(LeituraSensor.ETAPAS):
+            messages.error(request, 'Informe em qual etapa do tratamento a amostra foi coletada.')
+            return render(request, 'monitoramento/nova_leitura.html', {
+                'form_data': request.POST,
+                'reservatorios': LeituraSensor.RESERVATORIO_CHOICES,
+                'etapas': LeituraSensor.ETAPAS,
+            })
+
         dados = {
             # Água tratada
             'turbidez_ntu':         get_float('turbidez_ntu'),
@@ -398,14 +471,17 @@ def nova_leitura(request):
             'cor_bruta_uh':         get_float('cor_bruta_uh'),
             'ph_bruto':             get_float('ph_bruto'),
             'alcalinidade_bruta':   get_float('alcalinidade_bruta'),
-            # Vazão — virá do sensor ultrassônico na calha Parshall
-            'vazao_ls':             get_float('vazao_ls'),
+            # Vazão: não vem do formulário, é enviada pelo sensor ultrassônico.
             # Dosagens
             'sulfato_aluminio_kg':    get_float('sulfato_aluminio_kg'),
             'policloreto_aluminio_l': get_float('policloreto_aluminio_l'),
             'hipoclorito_sodio_kg':   get_float('hipoclorito_sodio_kg'),
+            # Jar test
+            'dose_otima_mgl':         get_float('dose_otima_mgl'),
+            'ph_otimo':               get_float('ph_otimo'),
             # Identificação
             'tipo_reservatorio': tipo_reservatorio,
+            'ponto_coleta': ponto_coleta,
             'operador': (request.POST.get('operador', '').strip()
                          or request.user.get_full_name()
                          or request.user.username),
@@ -417,23 +493,31 @@ def nova_leitura(request):
             'turbidez_ntu', 'cor_uh', 'cloro_residual_mgl', 'ph',
             'coliformes_ufc', 'alcalinidade_tratada',
             'turbidez_bruta_ntu', 'cor_bruta_uh', 'ph_bruto', 'alcalinidade_bruta',
-            'vazao_ls', 'sulfato_aluminio_kg', 'policloreto_aluminio_l',
-            'hipoclorito_sodio_kg',
+            'sulfato_aluminio_kg', 'policloreto_aluminio_l',
+            'hipoclorito_sodio_kg', 'dose_otima_mgl', 'ph_otimo',
         ]
         if all(dados[c] is None for c in medicoes):
             messages.error(request, 'Preencha ao menos uma medição para registrar a leitura.')
             return render(request, 'monitoramento/nova_leitura.html', {
                 'form_data': request.POST,
                 'reservatorios': LeituraSensor.RESERVATORIO_CHOICES,
+                'etapas': LeituraSensor.ETAPAS,
             })
 
-        dados['status_conformidade'] = calcular_conformidade(dados)
+        # A Portaria 888 vale para a água tratada. Amostras de etapas
+        # intermediárias (ou da água bruta) ficam "não avaliadas": julgá-las
+        # pelo limite da água tratada criaria alerta falso.
+        if ponto_coleta in LeituraSensor.ETAPAS_SEM_PORTARIA:
+            dados['status_conformidade'] = None
+        else:
+            dados['status_conformidade'] = calcular_conformidade(dados)
         dados['horario'] = datetime.now()
         leitura = LeituraSensor.objects.create(**dados)
         return redirect('resultado_leitura', pk=leitura.pk)
 
     return render(request, 'monitoramento/nova_leitura.html', {
         'reservatorios': LeituraSensor.RESERVATORIO_CHOICES,
+        'etapas': LeituraSensor.ETAPAS,
     })
 
 
@@ -447,35 +531,6 @@ def resultado_leitura(request, pk):
         'sugestoes': sugestoes,
         'tem_critico': tem_critico,
     })
-
-
-@login_required
-def registrar_feedback(request, pk):
-    if request.method != 'POST':
-        return redirect('resultado_leitura', pk=pk)
-
-    leitura = LeituraSensor.objects.get(pk=pk)
-
-    # Aceita vírgula decimal e ignora texto não numérico em vez de estourar.
-    dosagem = request.POST.get('dosagem_aplicada_mgl', '').strip().replace(',', '.')
-    try:
-        leitura.dosagem_aplicada_mgl = float(dosagem) if dosagem else None
-    except ValueError:
-        leitura.dosagem_aplicada_mgl = None
-
-    # Sem resposta, o feedback continua pendente em vez de virar "não segui".
-    resposta = request.POST.get('sugestao_aceita')
-    leitura.sugestao_aceita = (resposta == 'sim') if resposta in ('sim', 'nao') else None
-
-    leitura.observacao_operador = request.POST.get('observacao_operador', '').strip() or None
-    leitura.save()
-
-    # Volta para a própria leitura, não para o dashboard: é ali que o
-    # feedback acabou de ser gravado e é ali que ele faz sentido. Mandar
-    # para o dashboard, que não renderiza mensagens, fazia o aviso ficar
-    # guardado na sessão e aparecer depois na tela de nova leitura.
-    messages.success(request, 'Feedback registrado com sucesso.')
-    return redirect('resultado_leitura', pk=pk)
 
 
 # ── Campos exibidos no relatório ────────────────────────────
@@ -515,7 +570,8 @@ CAMPOS_MEDIA = [p['campo'] for p in PARAMETROS_RELATORIO]
 DESTAQUES_RELATORIO = ['cor_uh', 'turbidez_ntu', 'cloro_residual_mgl', 'ph']
 
 CAMPOS_RELATORIO = (
-    [('horario', 'Data/Hora'), ('operador', 'Operador'), ('tipo_reservatorio', 'Reservatório')]
+    [('horario', 'Data/Hora'), ('operador', 'Operador'), ('ponto_coleta', 'Etapa'),
+     ('tipo_reservatorio', 'Reservatório')]
     + [
         (p['campo'],
          f"{p['nome']} — água {p['agua']}" + (f" ({p['unidade']})" if p['unidade'] else ''))
@@ -840,6 +896,8 @@ def exportar_csv(request):
             val = getattr(l, campo, '')
             if campo == 'horario' and val:
                 val = val.strftime('%d/%m/%Y %H:%M')
+            elif campo == 'ponto_coleta':
+                val = l.etapa_rotulo
             elif campo == 'tipo_reservatorio':
                 val = l.get_tipo_reservatorio_display() or ''
             elif campo == 'status_conformidade':

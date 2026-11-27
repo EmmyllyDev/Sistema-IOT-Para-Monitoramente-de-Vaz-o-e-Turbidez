@@ -10,71 +10,69 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script>document.documentElement.className += ' js';</script>
 
     <style>
         :root {
-            --field:      #080b12;
-            --glass:      rgba(255, 255, 255, .055);
-            --glass-2:    rgba(255, 255, 255, .035);
-            --glass-edge: rgba(255, 255, 255, .085);
-            --glass-top:  rgba(255, 255, 255, .14);
+            --field:      #01142e;
+            --glass:      #011c40;
+            --glass-2:    #01244c;
+            --glass-edge: rgba(167, 235, 242, .10);
+            --glass-top:  transparent;
 
-            --ink:    #f5f7fa;
-            --ink-2:  #9aa6b8;
-            --ink-3:  #7886a0;
+            --ink:    #eaf6f8;
+            --ink-2:  #a3c0ca;
+            --ink-3:  #7b98a5;
 
-            --teal:   #40c8e0;
-            --orange: #ff9f0a;
-            --green:  #30d158;
-            --red:    #ff453a;
-            --blue:   #0a84ff;
+            --teal:   #54acbf;
+            --orange: #e5a23a;
+            --green:  #4cc38a;
+            --red:    #e5484d;
+            --blue:   #54acbf;
 
-            --r-lg: 26px;
-            --r-md: 20px;
-            --r-sm: 14px;
+            --r-lg: 18px;
+            --r-md: 14px;
+            --r-sm: 10px;
 
             --sidebar-w: 248px;
+            /* Superfícies e acento (unslop): grafite neutro, um acento azul-água */
+            --side:       #011026;
+            --raised:     #023859;
+            --accent-ink: #011c40;
+            --red-txt:    #f07a7d;
+            --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
             --ease-out: cubic-bezier(.22, 1, .36, 1);
         }
 
-        * { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+        * { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; }
 
         body {
             background: var(--field);
             color: var(--ink);
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-            letter-spacing: -.011em;
+            letter-spacing: 0;
         }
 
-        /* ═══ Aurora ═══ */
-        .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-        .blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0; will-change: transform, opacity; }
-        .blob-1 { width: 620px; height: 620px; top: -210px; left: -130px;
-                  background: radial-gradient(circle, rgba(64,200,224,.4), transparent 68%); }
-        .blob-2 { width: 560px; height: 560px; top: 22%; right: -170px;
-                  background: radial-gradient(circle, rgba(10,132,255,.32), transparent 68%); }
-        .blob-3 { width: 500px; height: 500px; bottom: -190px; left: 34%;
-                  background: radial-gradient(circle, rgba(94,92,230,.28), transparent 68%); }
 
         /* ═══ Vidro ═══ */
         .glass {
             position: relative;
-            background: var(--glass);
+            /* Card em relevo: luz de cima (tom levemente mais claro do mesmo azul),
+               filete claro na borda superior e sombra neutra embaixo. */
+            background: linear-gradient(160deg, #04396b 0%, #022a55 32%, var(--glass) 70%, #011633 100%);
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-md);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-        }
-        .glass::before {
-            content: '';
-            position: absolute; top: 0; left: 14px; right: 14px; height: 1px;
-            background: linear-gradient(90deg, transparent, var(--glass-top), transparent);
-            pointer-events: none;
+            box-shadow:
+                inset 0 1px 0 rgba(167, 235, 242, .22),
+                inset 1px 0 0 rgba(167, 235, 242, .06),
+                inset 0 -2px 0 rgba(0, 0, 0, .35),
+                0 2px 4px rgba(0, 0, 0, .4),
+                0 18px 36px -12px rgba(0, 0, 0, .8);
         }
 
         /* ═══ Sidebar ═══ */
@@ -82,10 +80,8 @@
             position: fixed; top: 0; left: 0;
             width: var(--sidebar-w); height: 100vh; z-index: 50;
             display: flex; flex-direction: column;
-            background: rgba(255, 255, 255, .03);
+            background: var(--side);
             border-right: 1px solid var(--glass-edge);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
         }
         .brand {
             padding: 22px 22px 20px;
@@ -96,7 +92,7 @@
         .brand-unit { font-size: .7rem; line-height: 1.5; color: var(--ink-2); font-weight: 500; }
 
         .nav-stack { padding: 20px 14px; flex: 1; }
-        .nav-group { font-size: .68rem; font-weight: 600; color: var(--ink-3); padding: 0 12px; margin: 20px 0 8px; }
+        .nav-group { font-size: .68rem; font-weight: 500; color: var(--ink-3); padding: 0 12px; margin: 20px 0 8px; }
         .nav-group:first-child { margin-top: 0; }
 
         .nav-link-s {
@@ -110,9 +106,9 @@
         }
         .nav-link-s:hover { background: rgba(255,255,255,.06); color: var(--ink); }
         .nav-link-s.active {
-            background: rgba(64,200,224,.13);
-            border: 1px solid rgba(64,200,224,.22);
-            color: #a8ecf7; font-weight: 600;
+            background: var(--raised);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+            color: var(--ink);
         }
         .nav-link-s i { font-size: 1.05rem; width: 19px; text-align: center; }
 
@@ -120,12 +116,12 @@
         .who { display: flex; align-items: center; gap: 11px; }
         .who-badge {
             width: 34px; height: 34px; border-radius: 50%;
-            background: linear-gradient(135deg, rgba(64,200,224,.3), rgba(10,132,255,.3));
+            background: var(--raised);
             border: 1px solid var(--glass-edge);
             display: flex; align-items: center; justify-content: center;
-            font-size: .74rem; font-weight: 700; flex-shrink: 0;
+            font-size: .74rem; font-weight: 500; flex-shrink: 0;
         }
-        .who-name { font-size: .82rem; font-weight: 600; }
+        .who-name { font-size: .82rem; font-weight: 500; }
         .who-sub  { font-size: .68rem; color: var(--ink-3); }
 
         /* ═══ Layout ═══ */
@@ -138,11 +134,11 @@
 
         .crumb {
             display: inline-flex; align-items: center; gap: 7px;
-            font-size: .78rem; font-weight: 600;
+            font-size: .78rem; font-weight: 500;
             color: var(--ink-3); text-decoration: none; margin-bottom: 12px;
             transition: color .22s var(--ease-out);
         }
-        .crumb:hover { color: var(--teal); }
+        .crumb:hover { color: var(--ink); }
 
         /* ═══ Veredito ═══ */
         .veredito {
@@ -155,12 +151,12 @@
         .selo {
             display: inline-flex; align-items: center; gap: 9px;
             padding: 7px 15px 7px 12px;
-            border-radius: 999px;
-            font-size: .8rem; font-weight: 600;
+            border-radius: 8px;
+            font-size: .8rem; font-weight: 500;
             margin-bottom: 18px;
         }
-        .selo-ok  { background: rgba(48,209,88,.14); border: 1px solid rgba(48,209,88,.3); color: #7ee89b; }
-        .selo-bad { background: rgba(255,69,58,.14); border: 1px solid rgba(255,69,58,.32); color: #ff9a93; }
+        .selo-ok  { background: rgba(48,209,88,.14); border: 1px solid rgba(48,209,88,.3); color: var(--green); }
+        .selo-bad { background: rgba(255,69,58,.14); border: 1px solid rgba(255,69,58,.32); color: var(--red-txt); }
 
         /* Sem veredito: cinza neutro, nem verde nem vermelho. */
         .selo-nil { background: rgba(255,255,255,.07); border-color: var(--glass-edge); color: var(--ink-2); }
@@ -170,8 +166,8 @@
         .selo-bad .selo-dot { background: var(--red); }
 
         .veredito-h {
-            font-size: clamp(1.5rem, 2.8vw, 2.1rem);
-            font-weight: 700; letter-spacing: -.035em; line-height: 1.14;
+            font-size: 2rem;
+            font-weight: 500; letter-spacing: 0; line-height: 1.14;
             margin: 0 0 12px; max-width: 24ch;
         }
 
@@ -190,14 +186,14 @@
             padding: 7px 13px;
             background: rgba(255,255,255,.045);
             border: 1px solid var(--glass-edge);
-            border-radius: 999px;
-            font-size: .775rem; font-weight: 600; color: var(--ink-2);
+            border-radius: 8px;
+            font-size: .775rem; font-weight: 500; color: var(--ink-2);
         }
         .meta-chip i { font-size: .85rem; color: var(--ink-3); }
 
         /* ═══ Títulos de seção ═══ */
         .sec-h {
-            font-size: 1.02rem; font-weight: 700; letter-spacing: -.02em;
+            font-size: 1.02rem; font-weight: 500; letter-spacing: 0;
             display: flex; align-items: center; gap: 9px;
             margin-bottom: 14px;
         }
@@ -211,49 +207,46 @@
             margin-bottom: 12px;
             background: var(--glass);
             border: 1px solid var(--glass-edge);
-            border-left: 3px solid var(--marca, var(--ink-3));
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
             opacity: 0;
         }
 
-        .sug.critico { --marca: var(--red);    background: rgba(255,69,58,.07); }
-        .sug.alerta  { --marca: var(--orange); background: rgba(255,159,10,.06); }
+        .sug.critico { --marca: var(--red); }
+        .sug.alerta  { --marca: var(--orange); }
         .sug.ok      { --marca: var(--green); }
-        .sug.info    { --marca: var(--blue);   background: rgba(10,132,255,.06); }
+        .sug.info    { --marca: var(--blue); }
 
         .sug-ico {
             width: 36px; height: 36px; border-radius: 11px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1rem; flex-shrink: 0;
         }
-        .sug.critico .sug-ico { background: rgba(255,69,58,.16);  color: #ff9a93; }
-        .sug.alerta  .sug-ico { background: rgba(255,159,10,.16); color: #ffce7a; }
-        .sug.ok      .sug-ico { background: rgba(48,209,88,.16);  color: #7ee89b; }
-        .sug.info    .sug-ico { background: rgba(10,132,255,.16); color: #8fc6ff; }
+        .sug.critico .sug-ico { background: var(--raised); color: var(--ink-2); }
+        .sug.alerta  .sug-ico { background: var(--raised); color: var(--ink-2); }
+        .sug.ok      .sug-ico { background: var(--raised); color: var(--ink-2); }
+        .sug.info    .sug-ico { background: var(--raised); color: var(--ink-2); }
 
         .sug-param {
-            font-size: .8rem; font-weight: 600; color: var(--ink-2);
+            font-size: .8rem; font-weight: 500; color: var(--ink-2);
             display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         }
 
         .sug-modo {
-            font-size: .67rem; font-weight: 600;
-            padding: 3px 9px; border-radius: 999px;
+            font-size: .67rem; font-weight: 500;
+            padding: 3px 9px; border-radius: 8px;
             border: 1px solid transparent;
         }
-        .sug-modo.ml     { background: rgba(10,132,255,.15); border-color: rgba(10,132,255,.3); color: #8fc6ff; }
+        .sug-modo.ml     { background: var(--raised); border-color: var(--glass-edge); color: var(--ink-2); }
         .sug-modo.regra  { background: rgba(255,255,255,.06); border-color: var(--glass-edge); color: var(--ink-3); }
 
         .sug-valor {
-            font-size: 1.22rem; font-weight: 700;
-            letter-spacing: -.03em; margin: 5px 0 7px;
+            font-size: 1.22rem; font-weight: 500;
+            letter-spacing: 0; margin: 5px 0 7px;
             font-variant-numeric: tabular-nums;
         }
-        .sug.critico .sug-valor { color: #ff9a93; }
-        .sug.alerta  .sug-valor { color: #ffce7a; }
-        .sug.ok      .sug-valor { color: #7ee89b; }
-        .sug.info    .sug-valor { color: #8fc6ff; }
+        .sug.critico .sug-valor { color: var(--red-txt); }
+        .sug.alerta  .sug-valor { color: var(--orange); }
+        .sug.ok      .sug-valor { color: var(--green); }
+        .sug.info    .sug-valor { color: var(--ink-2); }
 
         .sug-msg { font-size: .845rem; line-height: 1.58; color: var(--ink-2); }
 
@@ -273,7 +266,7 @@
 
         /* ═══ Dados registrados ═══ */
         .dados-grupo {
-            font-size: .7rem; font-weight: 600; color: var(--ink-3);
+            font-size: .7rem; font-weight: 500; color: var(--ink-3);
             padding-bottom: 9px; margin: 20px 0 4px;
             border-bottom: 1px solid var(--glass-edge);
         }
@@ -288,22 +281,22 @@
         .dado:last-child { border-bottom: none; }
         .dado span { color: var(--ink-2); }
         .dado strong {
-            font-weight: 700; font-variant-numeric: tabular-nums;
+            font-weight: 500; font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
 
         .tag {
             font-size: .72rem; padding: 4px 11px;
-            border-radius: 999px; font-weight: 600;
+            border-radius: 8px; font-weight: 500;
             border: 1px solid transparent;
         }
-        .tag-ok  { background: rgba(48,209,88,.14); border-color: rgba(48,209,88,.28); color: #7ee89b; }
-        .tag-bad { background: rgba(255,69,58,.14); border-color: rgba(255,69,58,.3);  color: #ff9a93; }
+        .tag-ok  { background: rgba(48,209,88,.14); border-color: rgba(48,209,88,.28); color: var(--green); }
+        .tag-bad { background: rgba(255,69,58,.14); border-color: rgba(255,69,58,.3);  color: var(--red-txt); }
         .tag-nil { background: rgba(255,255,255,.07); border-color: var(--glass-edge); color: var(--ink-2); }
 
         /* ═══ Formulário de feedback ═══ */
         .fb-label {
-            display: block; font-size: .8rem; font-weight: 600;
+            display: block; font-size: .8rem; font-weight: 500;
             color: var(--ink-2); margin-bottom: 9px;
         }
         .fb-label span { color: var(--ink-3); font-weight: 400; }
@@ -318,7 +311,7 @@
             background: rgba(255,255,255,.04);
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-sm);
-            font-size: .85rem; font-weight: 600; cursor: pointer;
+            font-size: .85rem; font-weight: 500; cursor: pointer;
             transition: border-color .22s var(--ease-out), background .22s var(--ease-out);
         }
         .escolhas label:hover { border-color: rgba(255,255,255,.18); }
@@ -328,11 +321,11 @@
             border: 1.5px solid var(--glass-edge);
             display: flex; align-items: center; justify-content: center;
             font-size: .66rem; color: transparent; flex-shrink: 0;
-            transition: all .22s var(--ease-out);
+            transition: background-color .16s var(--ease-out), border-color .16s var(--ease-out), color .16s var(--ease-out);
         }
-        .escolhas input:checked + label { background: rgba(64,200,224,.1); border-color: rgba(64,200,224,.42); }
-        .escolhas input:checked + label .escolhas-mark { background: var(--teal); border-color: var(--teal); color: #06202a; }
-        .escolhas input:focus-visible + label { outline: 2px solid var(--teal); outline-offset: 3px; }
+        .escolhas input:checked + label { background: rgba(84,172,191,.10); border-color: rgba(84,172,191,.6); }
+        .escolhas input:checked + label .escolhas-mark { background: var(--blue); border-color: var(--blue); color: #06202a; }
+        .escolhas input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: 3px; }
 
         .campo-caixa { position: relative; max-width: 240px; }
 
@@ -342,7 +335,7 @@
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-sm);
             color: var(--ink);
-            font-size: .9rem; font-weight: 600;
+            font-size: .9rem; font-weight: 500;
             font-variant-numeric: tabular-nums;
             transition: border-color .22s var(--ease-out), background .22s var(--ease-out);
         }
@@ -353,30 +346,31 @@
         }
         .painel input::placeholder, .painel textarea::placeholder { color: var(--ink-3); font-weight: 400; opacity: .7; }
         .painel input:focus, .painel textarea:focus {
-            outline: none; border-color: var(--teal);
-            background: rgba(64,200,224,.07);
-            box-shadow: 0 0 0 3px rgba(64,200,224,.16);
+            outline: none; border-color: var(--blue);
+            background: var(--raised);
+            box-shadow: 0 0 0 3px rgba(84,172,191,.28);
         }
 
         .campo-unidade {
             position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-            font-size: .76rem; font-weight: 600; color: var(--ink-3); pointer-events: none;
+            font-size: .76rem; font-weight: 500; color: var(--ink-3); pointer-events: none;
         }
 
         /* ═══ Botões ═══ */
         .btn-s {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
             padding: 12px 22px; min-height: 46px;
-            border-radius: 999px;
-            font-size: .875rem; font-weight: 600;
+            border-radius: 8px;
+            font-size: .875rem; font-weight: 500;
             text-decoration: none; cursor: pointer;
             border: 1px solid var(--glass-edge);
             background: var(--glass-2); color: var(--ink);
             transition: background .22s var(--ease-out), border-color .22s var(--ease-out);
+            box-shadow: inset 0 1px 0 rgba(167, 235, 242, .1), 0 1px 2px rgba(0, 0, 0, .3);
         }
         .btn-s:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: var(--ink); }
-        .btn-s-fill { background: var(--blue); border-color: var(--blue); color: #fff; }
-        .btn-s-fill:hover { background: #2a96ff; border-color: #2a96ff; color: #fff; }
+        .btn-s-fill { background: var(--blue); border-color: var(--blue); color: var(--accent-ink); }
+        .btn-s-fill:hover { background: #6fc0d1; border-color: #6fc0d1; color: var(--accent-ink); }
 
         .feito {
             display: flex; gap: 11px; align-items: flex-start;
@@ -384,17 +378,18 @@
             background: rgba(48,209,88,.1);
             border: 1px solid rgba(48,209,88,.28);
             border-radius: var(--r-sm);
-            font-size: .85rem; line-height: 1.55; color: #7ee89b;
+            font-size: .85rem; line-height: 1.55; color: var(--green);
         }
         .feito i { font-size: 1rem; margin-top: 2px; flex-shrink: 0; }
         .feito-obs { color: var(--ink-2); margin-top: 6px; font-size: .82rem; }
 
         a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
-            outline: 2px solid var(--teal); outline-offset: 3px;
+            outline: 2px solid var(--blue); outline-offset: 3px;
         }
 
         /* ═══ Responsivo ═══ */
         @media (max-width: 992px) {
+            .brand-unit { display: none; }
             .sidebar {
                 position: relative; width: 100%; height: auto;
                 flex-direction: row; align-items: center;
@@ -437,20 +432,18 @@
             padding: 14px 18px;
             border-radius: 14px;
             font-size: .88rem;
-            font-weight: 600;
-            color: #7ee89b;
+            font-weight: 500;
+            color: var(--green);
             background: rgba(20, 44, 30, .92);
             border: 1px solid rgba(48, 209, 88, .34);
             box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
             animation: toast-vida 5s var(--ease-out) forwards;
         }
 
         .toast-ok i { font-size: 1.1rem; flex-shrink: 0; }
 
         .toast-erro {
-            color: #ff9a93;
+            color: var(--red-txt);
             background: rgba(52, 22, 20, .92);
             border-color: rgba(255, 69, 58, .34);
         }
@@ -491,12 +484,6 @@
     </style>
 </head>
 <body>
-
-<div class="aurora" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-</div>
 
 <!-- ═══ SIDEBAR ═══ -->
 <aside class="sidebar">
@@ -597,6 +584,12 @@
                 {{ leitura.operador }}
             </span>
             {% endif %}
+            {% if leitura.etapa_rotulo %}
+            <span class="meta-chip">
+                <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                Etapa: {{ leitura.etapa_rotulo }}
+            </span>
+            {% endif %}
             {% if leitura.tipo_reservatorio %}
             <span class="meta-chip">
                 <i class="bi {% if leitura.tipo_reservatorio == 'metalico' %}bi-database{% else %}bi-bricks{% endif %}" aria-hidden="true"></i>
@@ -613,7 +606,7 @@
     <div class="row g-4">
         <!-- ─── Sugestões ─── -->
         <div class="col-lg-7">
-            <h2 class="sec-h"><i class="bi bi-lightbulb" aria-hidden="true"></i> Sugestões de tratamento</h2>
+            <h2 class="sec-h">Sugestões de tratamento</h2>
 
             {% for s in sugestoes %}
             <article class="sug {{ s.status }}">
@@ -656,78 +649,11 @@
                 </span>
             </div>
 
-            <!-- Feedback -->
-            {% if leitura.sugestao_aceita is None %}
-            <section class="painel glass" style="margin-top:18px;">
-                <h2 class="sec-h"><i class="bi bi-pencil-square" aria-hidden="true"></i> O que você fez após essa leitura?</h2>
-
-                <form method="post" action="{% url 'registrar_feedback' leitura.pk %}">
-                    {% csrf_token %}
-
-                    <div style="margin-bottom:20px;">
-                        <span class="fb-label">Você seguiu a sugestão do sistema?</span>
-                        <div class="escolhas">
-                            <div style="position:relative;">
-                                <input type="radio" name="sugestao_aceita" value="sim" id="fb_sim" required>
-                                <label for="fb_sim">
-                                    <span class="escolhas-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
-                                    Sim, segui a recomendação
-                                </label>
-                            </div>
-                            <div style="position:relative;">
-                                <input type="radio" name="sugestao_aceita" value="nao" id="fb_nao" required>
-                                <label for="fb_nao">
-                                    <span class="escolhas-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
-                                    Não segui
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom:20px;">
-                        <label class="fb-label" for="dosagem_aplicada_mgl">
-                            Dosagem de coagulante aplicada <span>— opcional</span>
-                        </label>
-                        <div class="campo-caixa">
-                            <input type="text" inputmode="decimal" id="dosagem_aplicada_mgl"
-                                   name="dosagem_aplicada_mgl" placeholder="35,5">
-                            <span class="campo-unidade">mg/L</span>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom:22px;">
-                        <label class="fb-label" for="observacao_operador">
-                            Observação <span>— opcional</span>
-                        </label>
-                        <textarea id="observacao_operador" name="observacao_operador" rows="3"
-                                  placeholder="Ex.: aumentei a dosagem porque a turbidez seguia elevada."></textarea>
-                    </div>
-
-                    <button type="submit" class="btn-s btn-s-fill">
-                        <i class="bi bi-send" aria-hidden="true"></i> Registrar feedback
-                    </button>
-                </form>
-            </section>
-            {% else %}
-            <div class="feito" style="margin-top:18px;">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                <div>
-                    Feedback registrado.
-                    {% if leitura.sugestao_aceita %}O operador seguiu a recomendação.{% else %}O operador não seguiu a recomendação.{% endif %}
-                    {% if leitura.dosagem_aplicada_mgl %}
-                        Dosagem aplicada de {{ leitura.dosagem_aplicada_mgl|floatformat:1 }} mg/L.
-                    {% endif %}
-                    {% if leitura.observacao_operador %}
-                        <div class="feito-obs">“{{ leitura.observacao_operador }}”</div>
-                    {% endif %}
-                </div>
-            </div>
-            {% endif %}
         </div>
 
         <!-- ─── Dados registrados ─── -->
         <div class="col-lg-5">
-            <h2 class="sec-h"><i class="bi bi-clipboard-data" aria-hidden="true"></i> Dados registrados</h2>
+            <h2 class="sec-h">Dados registrados</h2>
 
             <section class="painel glass">
                 <div class="dados-grupo">Água tratada</div>
@@ -822,17 +748,15 @@
             el.style.opacity = '1';
             el.style.transform = 'none';
         });
-        document.querySelectorAll('.blob').forEach(function (b) { b.style.opacity = '.55'; });
     }
 
     if (!ANIMAR) {
         revelarTudo();
     } else {
-        gsap.to('.blob', { opacity: .6, duration: 1.5, stagger: .18, ease: 'power1.out' });
         gsap.timeline({ defaults: { ease: 'power2.out' } })
-            .fromTo('#veredito', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .62 })
-            .fromTo('.sug', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .46, stagger: .07 }, '-=0.32')
-            .fromTo('.painel', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .46, stagger: .08 }, '-=0.38');
+            .fromTo('#veredito', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .4 })
+            .fromTo('.sug', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .46, stagger: .07 }, '-=0.32')
+            .fromTo('.painel', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .46, stagger: .08 }, '-=0.38');
     }
 
     // Aceita vírgula como separador decimal, como o operador escreve.

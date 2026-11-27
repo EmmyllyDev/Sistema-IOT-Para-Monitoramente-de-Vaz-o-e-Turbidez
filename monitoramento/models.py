@@ -50,6 +50,28 @@ class LeituraSensor(models.Model):
         (ORIGEM_OPERADOR, 'Operador'),
     ]
 
+    # Etapa do tratamento em que a amostra foi coletada. Fica no campo
+    # ponto_coleta, que já existia; por isso não há migração. A lista
+    # segue a ordem do processo na ETA.
+    ETAPA_BRUTA       = 'agua_bruta'
+    ETAPA_COAGULACAO  = 'coagulacao'
+    ETAPA_FLOCULACAO  = 'floculacao'
+    ETAPA_DECANTACAO  = 'decantacao'
+    ETAPA_FILTRACAO   = 'filtracao'
+    ETAPA_TRATADA     = 'agua_tratada'
+    ETAPAS = [
+        (ETAPA_BRUTA,      'Água bruta'),
+        (ETAPA_COAGULACAO, 'Coagulação'),
+        (ETAPA_FLOCULACAO, 'Floculação'),
+        (ETAPA_DECANTACAO, 'Decantação'),
+        (ETAPA_FILTRACAO,  'Filtração'),
+        (ETAPA_TRATADA,    'Água tratada'),
+    ]
+    # Etapas em que a Portaria 888 não se aplica: a amostra ainda está em
+    # tratamento. Leituras dessas etapas ficam "não avaliadas".
+    ETAPAS_SEM_PORTARIA = [ETAPA_BRUTA, ETAPA_COAGULACAO, ETAPA_FLOCULACAO,
+                           ETAPA_DECANTACAO, ETAPA_FILTRACAO]
+
     RESERVATORIO_METALICO = 'metalico'
     RESERVATORIO_CONCRETO = 'concreto'
     RESERVATORIO_CHOICES = [
@@ -77,6 +99,12 @@ class LeituraSensor(models.Model):
     sulfato_aluminio_kg    = models.FloatField(verbose_name="Sulfato de Alumínio (Kg)", null=True, blank=True)
     policloreto_aluminio_l = models.FloatField(verbose_name="Policloreto de Alumínio (L)", null=True, blank=True)
     hipoclorito_sodio_kg   = models.FloatField(verbose_name="Hipoclorito de Sódio (Kg)", null=True, blank=True)
+
+    # Resultado do ensaio de jarros (jar test): a dose ótima de sulfato e o
+    # pH ótimo de floculação. Com a vazão, dá o consumo pela regra da ETA:
+    # M (kg/h) = D (mg/L) × Q (m³/h) / 1000.
+    dose_otima_mgl = models.FloatField(verbose_name="Dose ótima do jar test (mg/L)", null=True, blank=True)
+    ph_otimo       = models.FloatField(verbose_name="pH ótimo de floculação", null=True, blank=True)
 
     # Vazão diária (M³/dia) — vinda do relatório Excel
     vazao_m3_dia = models.FloatField(verbose_name="Vazão de Entrada (M³/dia)", null=True, blank=True)
@@ -107,13 +135,25 @@ class LeituraSensor(models.Model):
         verbose_name="Dentro da Portaria 888?", null=True, blank=True)
     horario = models.DateTimeField(verbose_name="Horário da Leitura")
 
-    # Feedback do operador — também alimenta o ML
+    # Feedback do operador (antigo). O ML não usa mais estes campos;
+    # eles ficam para não perder o histórico já gravado.
     dosagem_aplicada_mgl = models.FloatField(verbose_name="Dosagem de Coagulante Aplicada (mg/L)", null=True, blank=True)
     sugestao_aceita      = models.BooleanField(verbose_name="Operador aceitou a sugestão?", null=True, blank=True)
     observacao_operador  = models.TextField(verbose_name="Observação do Operador", null=True, blank=True)
 
     class Meta:
         db_table = 'leituras_sigua'
+
+    @property
+    def etapa_rotulo(self):
+        """Nome legível da etapa de coleta, ou '' se não informada."""
+        return dict(self.ETAPAS).get(self.ponto_coleta or '', '')
+
+    @property
+    def avalia_portaria(self):
+        """A Portaria 888 vale para a água tratada. Leituras antigas, sem
+        etapa, continuam sendo avaliadas como antes."""
+        return self.ponto_coleta not in self.ETAPAS_SEM_PORTARIA
 
     def __str__(self):
         if self.status_conformidade is None:

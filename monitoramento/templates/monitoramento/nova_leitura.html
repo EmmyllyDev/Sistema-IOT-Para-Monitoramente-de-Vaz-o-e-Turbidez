@@ -10,92 +10,81 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script>document.documentElement.className += ' js';</script>
 
     <style>
         :root {
-            --field:      #080b12;
-            --glass:      rgba(255, 255, 255, .055);
-            --glass-2:    rgba(255, 255, 255, .035);
-            --glass-edge: rgba(255, 255, 255, .085);
-            --glass-top:  rgba(255, 255, 255, .14);
+            --field:      #01142e;
+            --glass:      #011c40;
+            --glass-2:    #01244c;
+            --glass-edge: rgba(167, 235, 242, .10);
+            --glass-top:  transparent;
 
-            --ink:    #f5f7fa;
-            --ink-2:  #9aa6b8;
-            --ink-3:  #7886a0;
+            --ink:    #eaf6f8;
+            --ink-2:  #a3c0ca;
+            --ink-3:  #7b98a5;
 
-            --teal:   #40c8e0;
-            --orange: #ff9f0a;
-            --green:  #30d158;
-            --red:    #ff453a;
-            --blue:   #0a84ff;
+            --teal:   #54acbf;
+            --orange: #e5a23a;
+            --green:  #4cc38a;
+            --red:    #e5484d;
+            --blue:   #54acbf;
 
-            --r-lg: 26px;
-            --r-md: 20px;
-            --r-sm: 14px;
+            --r-lg: 18px;
+            --r-md: 14px;
+            --r-sm: 10px;
 
             --sidebar-w: 248px;
+            /* Superfícies e acento (unslop): grafite neutro, um acento azul-água */
+            --side:       #011026;
+            --raised:     #023859;
+            --accent-ink: #011c40;
+            --red-txt:    #f07a7d;
+            --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
             --ease-out: cubic-bezier(.22, 1, .36, 1);
         }
 
-        * { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+        * { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; }
 
         body {
             background: var(--field);
             color: var(--ink);
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-            letter-spacing: -.011em;
+            letter-spacing: 0;
         }
 
-        /* ═══ Aurora ═══ */
-        .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 
-        .blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0; will-change: transform, opacity; }
 
-        .blob-1 {
-            width: 620px; height: 620px; top: -210px; left: -130px;
-            background: radial-gradient(circle, rgba(64,200,224,.42), transparent 68%);
-        }
-        .blob-2 {
-            width: 560px; height: 560px; top: 22%; right: -170px;
-            background: radial-gradient(circle, rgba(10,132,255,.32), transparent 68%);
-        }
-        .blob-3 {
-            width: 500px; height: 500px; bottom: -190px; left: 34%;
-            background: radial-gradient(circle, rgba(94,92,230,.28), transparent 68%);
-        }
 
         /* ═══ Vidro ═══ */
         .glass {
             position: relative;
-            background: var(--glass);
+            /* Card em relevo: luz de cima (tom levemente mais claro do mesmo azul),
+               filete claro na borda superior e sombra neutra embaixo. */
+            background: linear-gradient(160deg, #04396b 0%, #022a55 32%, var(--glass) 70%, #011633 100%);
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-md);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            box-shadow:
+                inset 0 1px 0 rgba(167, 235, 242, .22),
+                inset 1px 0 0 rgba(167, 235, 242, .06),
+                inset 0 -2px 0 rgba(0, 0, 0, .35),
+                0 2px 4px rgba(0, 0, 0, .4),
+                0 18px 36px -12px rgba(0, 0, 0, .8);
         }
 
-        .glass::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 14px; right: 14px; height: 1px;
-            background: linear-gradient(90deg, transparent, var(--glass-top), transparent);
-            pointer-events: none;
-        }
 
         /* ═══ Sidebar ═══ */
         .sidebar {
             position: fixed; top: 0; left: 0;
             width: var(--sidebar-w); height: 100vh; z-index: 50;
             display: flex; flex-direction: column;
-            background: rgba(255, 255, 255, .03);
+            background: var(--side);
             border-right: 1px solid var(--glass-edge);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
         }
 
         .brand {
@@ -109,7 +98,7 @@
         .nav-stack { padding: 20px 14px; flex: 1; }
 
         .nav-group {
-            font-size: .68rem; font-weight: 600; color: var(--ink-3);
+            font-size: .68rem; font-weight: 500; color: var(--ink-3);
             padding: 0 12px; margin: 20px 0 8px;
         }
         .nav-group:first-child { margin-top: 0; }
@@ -125,9 +114,9 @@
         }
         .nav-link-s:hover { background: rgba(255,255,255,.06); color: var(--ink); }
         .nav-link-s.active {
-            background: rgba(64,200,224,.13);
-            border: 1px solid rgba(64,200,224,.22);
-            color: #a8ecf7; font-weight: 600;
+            background: var(--raised);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+            color: var(--ink);
         }
         .nav-link-s i { font-size: 1.05rem; width: 19px; text-align: center; }
 
@@ -135,12 +124,12 @@
         .who { display: flex; align-items: center; gap: 11px; }
         .who-badge {
             width: 34px; height: 34px; border-radius: 50%;
-            background: linear-gradient(135deg, rgba(64,200,224,.3), rgba(10,132,255,.3));
+            background: var(--raised);
             border: 1px solid var(--glass-edge);
             display: flex; align-items: center; justify-content: center;
-            font-size: .74rem; font-weight: 700; flex-shrink: 0;
+            font-size: .74rem; font-weight: 500; flex-shrink: 0;
         }
-        .who-name { font-size: .82rem; font-weight: 600; }
+        .who-name { font-size: .82rem; font-weight: 500; }
         .who-sub  { font-size: .68rem; color: var(--ink-3); }
 
         /* ═══ Layout ═══ */
@@ -155,16 +144,16 @@
 
         .crumb {
             display: inline-flex; align-items: center; gap: 7px;
-            font-size: .78rem; font-weight: 600;
+            font-size: .78rem; font-weight: 500;
             color: var(--ink-3); text-decoration: none;
             margin-bottom: 12px;
             transition: color .22s var(--ease-out);
         }
-        .crumb:hover { color: var(--teal); }
+        .crumb:hover { color: var(--ink); }
 
         .page-h {
-            font-size: clamp(1.6rem, 3vw, 2.3rem);
-            font-weight: 700; letter-spacing: -.035em; line-height: 1.12;
+            font-size: 1.75rem;
+            font-weight: 500; letter-spacing: 0; line-height: 1.12;
             margin: 0 0 10px;
         }
 
@@ -183,8 +172,8 @@
             border: 1px solid transparent;
         }
         .alerta i { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
-        .alerta-erro { background: rgba(255,69,58,.12); border-color: rgba(255,69,58,.3); color: #ff9a93; }
-        .alerta-ok   { background: rgba(48,209,88,.12); border-color: rgba(48,209,88,.3); color: #7ee89b; }
+        .alerta-erro { background: rgba(255,69,58,.12); border-color: rgba(255,69,58,.3); color: var(--red-txt); }
+        .alerta-ok   { background: rgba(48,209,88,.12); border-color: rgba(48,209,88,.3); color: var(--green); }
 
         /* ═══ Seções do formulário ═══ */
         .bloco { padding: 24px 26px 26px; border-radius: var(--r-lg); margin-bottom: 18px; opacity: 0; }
@@ -201,13 +190,12 @@
             font-size: 1.08rem; flex-shrink: 0;
             border: 1px solid var(--glass-edge);
         }
-        .bloco-ico.bruta   { background: rgba(255,159,10,.13); color: var(--orange); }
-        .bloco-ico.tratada { background: rgba(64,200,224,.13); color: var(--teal); }
-        .bloco-ico.vazao   { background: rgba(48,209,88,.13);  color: var(--green); }
-        .bloco-ico.dose    { background: rgba(10,132,255,.13); color: var(--blue); }
-        .bloco-ico.ident   { background: rgba(255,255,255,.06); color: var(--ink-2); }
+        .bloco-ico.bruta   { background: var(--raised); color: var(--ink-2); }
+        .bloco-ico.tratada { background: var(--raised); color: var(--ink-2); }
+        .bloco-ico.dose    { background: var(--raised); color: var(--ink-2); }
+        .bloco-ico.ident   { background: var(--raised); color: var(--ink-2); }
 
-        .bloco-h { font-size: 1.02rem; font-weight: 700; letter-spacing: -.02em; }
+        .bloco-h { font-size: 1.02rem; font-weight: 500; letter-spacing: 0; }
         .bloco-sub { font-size: .78rem; color: var(--ink-3); margin-top: 2px; }
 
         /* ═══ Campos ═══ */
@@ -215,7 +203,7 @@
 
         .campo label {
             display: block;
-            font-size: .8rem; font-weight: 600;
+            font-size: .8rem; font-weight: 500;
             color: var(--ink-2); margin-bottom: 7px;
         }
 
@@ -230,7 +218,7 @@
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-sm);
             color: var(--ink);
-            font-size: .95rem; font-weight: 600;
+            font-size: .95rem; font-weight: 500;
             font-variant-numeric: tabular-nums;
             transition: border-color .22s var(--ease-out), background .22s var(--ease-out);
         }
@@ -241,21 +229,50 @@
 
         .campo input:focus {
             outline: none;
-            border-color: var(--teal);
-            background: rgba(64,200,224,.07);
-            box-shadow: 0 0 0 3px rgba(64,200,224,.16);
+            border-color: var(--blue);
+            background: var(--raised);
+            box-shadow: 0 0 0 3px rgba(84,172,191,.28);
         }
 
         .campo-unidade {
             position: absolute;
             right: 14px; top: 50%;
             transform: translateY(-50%);
-            font-size: .76rem; font-weight: 600;
+            font-size: .76rem; font-weight: 500;
             color: var(--ink-3);
             pointer-events: none;
         }
 
         .campo-ajuda { font-size: .72rem; color: var(--ink-3); margin-top: 6px; }
+
+        /* ═══ Seletor de etapa da coleta ═══ */
+        .etapas {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        @media (max-width: 767px) { .etapas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .etapas input { position: absolute; opacity: 0; pointer-events: none; }
+        .etapas label {
+            display: flex; align-items: center; gap: 11px;
+            padding: 13px 15px; min-height: 44px; margin: 0;
+            background: rgba(255,255,255,.04);
+            border: 1px solid var(--glass-edge);
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            transition: border-color .22s var(--ease-out), background .22s var(--ease-out);
+        }
+        .etapas label:hover { border-color: rgba(255,255,255,.18); }
+        .etapas .etapa-n {
+            width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: .75rem; font-weight: 500;
+            background: rgba(255,255,255,.055); color: var(--ink-2);
+        }
+        .etapas .etapa-nome { font-size: .88rem; font-weight: 500; color: var(--ink); }
+        .etapas input:checked + label { border-color: rgba(84,172,191,.7); background: rgba(84,172,191,.12); }
+        .etapas input:checked + label .etapa-n { background: var(--blue); color: var(--accent-ink); }
+        .etapas input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: 2px; }
 
         /* ═══ Seletor de reservatório ═══ */
         .reserv {
@@ -289,7 +306,7 @@
             transition: background .22s var(--ease-out), color .22s var(--ease-out);
         }
 
-        .reserv-nome { font-size: .9rem; font-weight: 600; color: var(--ink); }
+        .reserv-nome { font-size: .9rem; font-weight: 500; color: var(--ink); }
         .reserv-sub  { font-size: .72rem; color: var(--ink-3); margin-top: 1px; }
 
         .reserv-check {
@@ -299,22 +316,22 @@
             display: flex; align-items: center; justify-content: center;
             font-size: .68rem; color: transparent;
             flex-shrink: 0;
-            transition: all .22s var(--ease-out);
+            transition: background-color .16s var(--ease-out), border-color .16s var(--ease-out), color .16s var(--ease-out);
         }
 
         .reserv input:checked + label {
-            background: rgba(64,200,224,.1);
-            border-color: rgba(64,200,224,.42);
+            background: rgba(84,172,191,.10);
+            border-color: rgba(84,172,191,.6);
         }
-        .reserv input:checked + label .reserv-ico { background: rgba(64,200,224,.18); color: var(--teal); }
+        .reserv input:checked + label .reserv-ico { background: rgba(84,172,191,.18); color: var(--blue); }
         .reserv input:checked + label .reserv-check {
-            background: var(--teal);
-            border-color: var(--teal);
+            background: var(--blue);
+            border-color: var(--blue);
             color: #06202a;
         }
 
         .reserv input:focus-visible + label {
-            outline: 2px solid var(--teal);
+            outline: 2px solid var(--blue);
             outline-offset: 3px;
         }
 
@@ -328,8 +345,6 @@
             gap: 12px; flex-wrap: wrap;
             background: rgba(8, 11, 18, .78);
             border-top: 1px solid var(--glass-edge);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
         }
 
         .acoes-nota { margin-right: auto; font-size: .78rem; color: var(--ink-3); }
@@ -337,25 +352,27 @@
         .btn-s {
             display: inline-flex; align-items: center; gap: 8px;
             padding: 12px 22px; min-height: 46px;
-            border-radius: 999px;
-            font-size: .875rem; font-weight: 600;
+            border-radius: 8px;
+            font-size: .875rem; font-weight: 500;
             text-decoration: none; cursor: pointer;
             border: 1px solid var(--glass-edge);
             background: var(--glass-2); color: var(--ink);
             transition: background .22s var(--ease-out), border-color .22s var(--ease-out);
+            box-shadow: inset 0 1px 0 rgba(167, 235, 242, .1), 0 1px 2px rgba(0, 0, 0, .3);
         }
         .btn-s:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: var(--ink); }
 
-        .btn-s-fill { background: var(--blue); border-color: var(--blue); color: #fff; }
-        .btn-s-fill:hover { background: #2a96ff; border-color: #2a96ff; color: #fff; }
+        .btn-s-fill { background: var(--blue); border-color: var(--blue); color: var(--accent-ink); }
+        .btn-s-fill:hover { background: #6fc0d1; border-color: #6fc0d1; color: var(--accent-ink); }
 
         a:focus-visible, button:focus-visible, input:focus-visible {
-            outline: 2px solid var(--teal);
+            outline: 2px solid var(--blue);
             outline-offset: 3px;
         }
 
         /* ═══ Responsivo ═══ */
         @media (max-width: 992px) {
+            .brand-unit { display: none; }
             .sidebar {
                 position: relative; width: 100%; height: auto;
                 flex-direction: row; align-items: center;
@@ -386,12 +403,6 @@
     </style>
 </head>
 <body>
-
-<div class="aurora" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-</div>
 
 <!-- ═══ SIDEBAR ═══ -->
 <aside class="sidebar">
@@ -459,17 +470,47 @@
     <form method="post" novalidate>
         {% csrf_token %}
 
-        <!-- ─── Água tratada ─── -->
+        <!-- ─── Etapa da coleta ─── -->
         <section class="bloco glass">
+            <div class="bloco-head">
+                <span class="bloco-ico"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+                <div>
+                    <div class="bloco-h">Etapa da coleta</div>
+                    <div class="bloco-sub">Em que ponto do tratamento a amostra foi coletada</div>
+                </div>
+            </div>
+            <fieldset style="border:0; padding:0; margin:0;">
+                <legend class="visually-hidden">Etapa do tratamento</legend>
+                <div class="etapas">
+                    {% for valor, rotulo in etapas %}
+                    <div style="position:relative;">
+                        <input type="radio" name="ponto_coleta" id="etapa_{{ valor }}" value="{{ valor }}" required
+                               data-rotulo="{{ rotulo }}"
+                               {% if form_data.ponto_coleta == valor %}checked{% endif %}>
+                        <label for="etapa_{{ valor }}">
+                            <span class="etapa-n" aria-hidden="true">{{ forloop.counter }}</span>
+                            <span class="etapa-nome">{{ rotulo }}</span>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="campo-ajuda" id="etapaAjuda" style="margin-top:10px;">
+                    Os limites da Portaria 888/2021 só são avaliados para a água tratada.
+                </div>
+            </fieldset>
+        </section>
+
+        <!-- ─── Água tratada ─── -->
+        <section class="bloco glass" id="blocoTratada">
             <div class="bloco-head">
                 <span class="bloco-ico tratada"><i class="bi bi-droplet-fill" aria-hidden="true"></i></span>
                 <div>
-                    <div class="bloco-h">Água tratada</div>
-                    <div class="bloco-sub">Amostra na saída do reservatório</div>
+                    <div class="bloco-h" id="blocoTratadaTitulo">Água tratada</div>
+                    <div class="bloco-sub" id="blocoTratadaSub">Amostra na saída do reservatório</div>
                 </div>
             </div>
 
-            <fieldset style="border:0; padding:0; margin:0;">
+            <fieldset style="border:0; padding:0; margin:0;" id="campoReservatorio">
                 <legend class="campo" style="font-size:.8rem; font-weight:600; color:var(--ink-2); margin-bottom:9px; float:none; width:auto;">
                     De qual reservatório é a amostra
                 </legend>
@@ -568,7 +609,7 @@
         </section>
 
         <!-- ─── Água bruta ─── -->
-        <section class="bloco glass">
+        <section class="bloco glass" id="blocoBruta">
             <div class="bloco-head">
                 <span class="bloco-ico bruta"><i class="bi bi-moisture" aria-hidden="true"></i></span>
                 <div>
@@ -623,31 +664,6 @@
             </div>
         </section>
 
-        <!-- ─── Vazão ─── -->
-        <section class="bloco glass">
-            <div class="bloco-head">
-                <span class="bloco-ico vazao"><i class="bi bi-water" aria-hidden="true"></i></span>
-                <div>
-                    <div class="bloco-h">Vazão</div>
-                    <div class="bloco-sub">Medida na calha Parshall</div>
-                </div>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-md-6 col-xl-3">
-                    <div class="campo">
-                        <label for="vazao_ls">Vazão tratada</label>
-                        <div class="campo-caixa">
-                            <input type="text" inputmode="decimal" id="vazao_ls" name="vazao_ls"
-                                   placeholder="0,0" value="{{ form_data.vazao_ls|default:'' }}">
-                            <span class="campo-unidade">L/s</span>
-                        </div>
-                        <div class="campo-ajuda">Deixe em branco quando o sensor ultrassônico enviar o valor</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <!-- ─── Dosagens ─── -->
         <section class="bloco glass">
             <div class="bloco-head">
@@ -691,6 +707,44 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ─── Jar test ─── -->
+        <section class="bloco glass">
+            <div class="bloco-head">
+                <span class="bloco-ico dose"><i class="bi bi-cup-straw" aria-hidden="true"></i></span>
+                <div>
+                    <div class="bloco-h">Ensaio de jarros (jar test)</div>
+                    <div class="bloco-sub">Melhor dosagem encontrada no ensaio · M = D × Q / 1000</div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-3">
+                    <div class="campo">
+                        <label for="dose_otima_mgl">Dose ótima de sulfato (D)</label>
+                        <div class="campo-caixa">
+                            <input type="text" inputmode="decimal" id="dose_otima_mgl" name="dose_otima_mgl"
+                                   placeholder="0,0" value="{{ form_data.dose_otima_mgl|default:'' }}">
+                            <span class="campo-unidade">mg/L</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="campo">
+                        <label for="ph_otimo">pH ótimo de floculação</label>
+                        <div class="campo-caixa">
+                            <input type="text" inputmode="decimal" id="ph_otimo" name="ph_otimo"
+                                   placeholder="0,00" value="{{ form_data.ph_otimo|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="campo-ajuda" style="margin-top:10px;">
+                Preencha só quando fizer o ensaio. O sistema usa o último jar test registrado e a vazão
+                enviada pelo sensor ultrassônico para calcular o consumo de sulfato em kg/h.
             </div>
         </section>
 
@@ -741,16 +795,14 @@
             el.style.opacity = '1';
             el.style.transform = 'none';
         });
-        document.querySelectorAll('.blob').forEach(function (b) { b.style.opacity = '.55'; });
     }
 
     if (!ANIMAR) {
         revelarTudo();
     } else {
-        gsap.to('.blob', { opacity: .6, duration: 1.5, stagger: .18, ease: 'power1.out' });
         gsap.timeline({ defaults: { ease: 'power2.out' } })
-            .fromTo('#pageHead', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .6 })
-            .fromTo('.bloco', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .5, stagger: .08 }, '-=0.3');
+            .fromTo('#pageHead', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .4 })
+            .fromTo('.bloco', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .4, stagger: .08 }, '-=0.3');
     }
 
     // Aceita vírgula como separador decimal, como o operador escreve.
@@ -760,6 +812,55 @@
             if (limpo !== campo.value) { campo.value = limpo; }
         });
     });
+})();
+</script>
+<script>
+// Mostra só o bloco de medição da etapa escolhida:
+//   água bruta    → bloco "Água bruta"
+//   água tratada  → bloco "Água tratada" (com o reservatório)
+//   intermediária → bloco de medição renomeado para a etapa, sem reservatório
+// Campos escondidos ficam desabilitados e não são enviados.
+(function () {
+    "use strict";
+    var tratada = document.getElementById('blocoTratada');
+    var bruta   = document.getElementById('blocoBruta');
+    var reserv  = document.getElementById('campoReservatorio');
+    var titulo  = document.getElementById('blocoTratadaTitulo');
+    var sub     = document.getElementById('blocoTratadaSub');
+    if (!tratada || !bruta || !titulo || !sub) return;
+    var T0 = titulo.textContent, S0 = sub.textContent;
+    var MEIO = ['coagulacao', 'floculacao', 'decantacao', 'filtracao'];
+
+    function mostrar(el, sim) {
+        if (!el) return;
+        el.style.display = sim ? '' : 'none';
+        el.querySelectorAll('input, select, textarea').forEach(function (c) { c.disabled = !sim; });
+    }
+
+    function aplicar() {
+        var m = document.querySelector('input[name="ponto_coleta"]:checked');
+        var v = m ? m.value : '';
+        var meio = MEIO.indexOf(v) !== -1;
+        var verTratada = v !== 'agua_bruta';
+        var verBruta = v === '' || v === 'agua_bruta';
+
+        mostrar(tratada, verTratada);
+        mostrar(bruta, verBruta);
+        mostrar(reserv, verTratada && !meio);
+
+        if (meio) {
+            titulo.textContent = 'Amostra da ' + m.getAttribute('data-rotulo').toLowerCase();
+            sub.textContent = 'Valores medidos nesta etapa do tratamento';
+        } else {
+            titulo.textContent = T0;
+            sub.textContent = S0;
+        }
+    }
+
+    document.querySelectorAll('input[name="ponto_coleta"]').forEach(function (r) {
+        r.addEventListener('change', aplicar);
+    });
+    aplicar();
 })();
 </script>
 </body>

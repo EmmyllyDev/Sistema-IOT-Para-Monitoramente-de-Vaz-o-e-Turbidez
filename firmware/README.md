@@ -41,6 +41,22 @@ Respostas possíveis:
 | 400 | dado inválido (texto onde era número, por exemplo) |
 | 401 | token ausente, errado ou regerado no site |
 
+## Ligação (firmware v9)
+
+| Componente | Pino do ESP32 | Observação |
+|---|---|---|
+| Válvula superior (entrada) | IO25 | via PC817C + TIP122, 12 V |
+| Válvula inferior (saída) | IO26 | via PC817C + TIP122, 12 V |
+| Boia superior | IO32 | LOW = cheio |
+| Boia inferior | IO33 | LOW = vazio |
+| Turbidez SEN0554 — azul (TX do sensor) | IO16 (RX2) | **direto, sem divisor** (o TX já é 3,3 V) |
+| Turbidez SEN0554 — branco (RX do sensor) | IO17 (TX2) | |
+| Turbidez SEN0554 — vermelho / preto | 5 V / GND | |
+| Ultrassônico RCWL-1670 — Trig / Echo | IO18 / IO19 | alimentar com 3,3 V |
+
+O SEN0554 conversa por serial a 9600 baud. Não use `pinMode` no IO16: isso
+desliga a recepção da UART. O GND da fonte de 12 V precisa estar no GND da placa.
+
 ## Preparar o firmware
 
 1. Copie `esp32_sigua/credenciais_exemplo.h` como `esp32_sigua/credenciais.h`.
@@ -48,19 +64,34 @@ Respostas possíveis:
 3. Em `esp32_sigua.ino`, meça e ajuste **`DISTANCIA_SENSOR_FUNDO_CM`**: é a
    distância do sensor até o fundo da calha, com a calha seca. Errar isso
    desloca toda a vazão.
-4. Ajuste a curva em `lerTurbidezNtu()` com a calibração do seu módulo. A que
-   está no arquivo é genérica e serve só para o sketch compilar e rodar.
+4. Ajuste a calibração da turbidez (`VAL_LIMPA`, `NTU_LIMPA`, `VAL_SUJA`,
+   `NTU_SUJA`) com pares medidos no mesmo dia no sensor e no HACH 2100Q.
+   Os valores do arquivo são provisórios.
 5. Na Arduino IDE: placa *ESP32 Dev Module*, e as bibliotecas `WiFi` e
    `HTTPClient` já vêm com o core do ESP32.
 
-**Para testar, baixe o intervalo.** Esperar 30 minutos por envio torna o teste
-inviável. Troque temporariamente:
+**Para testar, use o `MODO_TESTE`.** Com `#define MODO_TESTE true`, o repouso
+cai para 10 s, a espera entre ciclos para 30 s e a turbidez usa 200 leituras.
+Volte para `false` antes de instalar em campo (repouso de 5 min, ciclo de
+30 min, 1000 leituras).
 
-```cpp
-const unsigned long INTERVALO_MS = 30UL * 1000UL;   // 30 s só para teste
-```
+Para testar só a calha, sem válvulas nem turbidez, use `#define SOMENTE_CALHA true`.
 
-e devolva para `30UL * 60UL * 1000UL` antes de instalar em campo.
+## Ciclo de medição
+
+1. **Enchendo:** abre a válvula superior até a boia superior ficar em "cheio"
+   por 2 s seguidos.
+2. **Repouso:** 5 min com a água parada.
+3. **Leitura:** 1000 leituras do SEN0554 (média aparada, descarta 20% em cada
+   ponta) e 15 do ultrassônico (mediana). Mostra um bloco de resultado com
+   turbidez e vazão, uma linha `CSV;` e envia ao servidor.
+4. **Esvaziando:** abre a válvula inferior; quando a boia inferior fica em
+   "vazio" por 2 s, esvazia mais 10 s e fecha. Se a boia não avisar em 3 min,
+   fecha mesmo assim.
+5. **Aguardando:** 30 min até o próximo ciclo.
+
+A turbidez só é enviada se a leitura for confiável (não saturada e com desvio
+até 2). Caso contrário, vai só a lâmina, e o monitor serial avisa.
 
 ## Testar sem o hardware
 
@@ -114,7 +145,7 @@ Confira na ordem:
 2. **HTTP 401** → token errado ou regerado no site. Pegue o atual em Configurações.
 3. **Sem resposta / timeout** → IP errado, servidor desligado, ou firewall do
    Windows bloqueando a porta.
-4. **Nível "sem eco"** → o ultrassônico não recebeu retorno em 7 disparos.
+4. **"Ultrassonico sem leitura"** → o ultrassônico não recebeu retorno em 15 disparos.
    Verifique a fiação e se ele está apontado para a água, perpendicular à
    superfície.
 5. **Chegou, mas a vazão parece errada** → confira `DISTANCIA_SENSOR_FUNDO_CM`.

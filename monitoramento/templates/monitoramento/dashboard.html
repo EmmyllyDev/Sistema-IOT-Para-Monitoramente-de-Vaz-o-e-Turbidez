@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -22,34 +22,41 @@
     <style>
         :root {
             /* Campo e vidro */
-            --field:      #080b12;
-            --glass:      rgba(255, 255, 255, .055);
-            --glass-2:    rgba(255, 255, 255, .035);
-            --glass-edge: rgba(255, 255, 255, .085);
-            --glass-top:  rgba(255, 255, 255, .14);
+            --field:      #01142e;
+            --glass:      #011c40;
+            --glass-2:    #01244c;
+            --glass-edge: rgba(167, 235, 242, .10);
+            --glass-top:  transparent;
 
             /* Tinta */
-            --ink:    #f5f7fa;
-            --ink-2:  #9aa6b8;
-            --ink-3:  #7886a0;
+            --ink:    #eaf6f8;
+            --ink-2:  #a3c0ca;
+            --ink-3:  #7b98a5;
 
             /* Cores de sistema (dark) */
-            --teal:   #40c8e0;   /* vazão — água */
-            --orange: #ff9f0a;   /* turbidez — sedimento */
-            --green:  #30d158;   /* conforme */
-            --red:    #ff453a;   /* fora do padrão */
-            --blue:   #0a84ff;   /* ação */
+            --teal:   #54acbf;   /* vazão — água */
+            --orange: #e5a23a;   /* turbidez — sedimento */
+            --green:  #4cc38a;   /* conforme */
+            --red:    #e5484d;   /* fora do padrão */
+            --blue:   #54acbf;   /* ação */
 
-            --r-lg: 26px;
-            --r-md: 20px;
-            --r-sm: 14px;
+            --r-lg: 18px;
+            --r-md: 14px;
+            --r-sm: 10px;
 
             --sidebar-w: 248px;
+            /* Superfícies e acento (unslop): grafite neutro, um acento azul-água */
+            --side:       #011026;
+            --raised:     #023859;
+            --accent-ink: #011c40;
+            --red-txt:    #f07a7d;
+            --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
 
             --ease-out: cubic-bezier(.22, 1, .36, 1);
         }
 
-        * { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+        * { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; }
 
         html { scroll-behavior: smooth; }
 
@@ -58,63 +65,30 @@
             color: var(--ink);
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-            letter-spacing: -.011em;
+            letter-spacing: 0;
         }
 
-        /* ═══ Aurora de fundo — dá ao vidro algo para desfocar ═══ */
-        .aurora {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            overflow: hidden;
-            pointer-events: none;
-        }
 
-        .blob {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(100px);
-            opacity: 0;
-            will-change: transform, opacity;
-        }
 
-        .blob-1 {
-            width: 620px; height: 620px;
-            top: -210px; left: -130px;
-            background: radial-gradient(circle, rgba(64,200,224,.42), transparent 68%);
-        }
 
-        .blob-2 {
-            width: 560px; height: 560px;
-            top: 18%; right: -170px;
-            background: radial-gradient(circle, rgba(10,132,255,.34), transparent 68%);
-        }
 
-        .blob-3 {
-            width: 500px; height: 500px;
-            bottom: -190px; left: 34%;
-            background: radial-gradient(circle, rgba(94,92,230,.3), transparent 68%);
-        }
 
         /* ═══ Vidro ═══ */
         .glass {
             position: relative;
-            background: var(--glass);
+            /* Card em relevo: luz de cima (tom levemente mais claro do mesmo azul),
+               filete claro na borda superior e sombra neutra embaixo. */
+            background: linear-gradient(160deg, #04396b 0%, #022a55 32%, var(--glass) 70%, #011633 100%);
             border: 1px solid var(--glass-edge);
             border-radius: var(--r-md);
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            box-shadow:
+                inset 0 1px 0 rgba(167, 235, 242, .22),
+                inset 1px 0 0 rgba(167, 235, 242, .06),
+                inset 0 -2px 0 rgba(0, 0, 0, .35),
+                0 2px 4px rgba(0, 0, 0, .4),
+                0 18px 36px -12px rgba(0, 0, 0, .8);
         }
 
-        /* reflexo superior de 1px — detalhe de vidro real */
-        .glass::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 14px; right: 14px;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--glass-top), transparent);
-            pointer-events: none;
-        }
 
         /* ═══ Sidebar ═══ */
         .sidebar {
@@ -125,14 +99,12 @@
             z-index: 50;
             display: flex;
             flex-direction: column;
-            background: rgba(255, 255, 255, .03);
+            background: var(--side);
             border-right: 1px solid var(--glass-edge);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
         }
 
         .brand {
-            padding: 22px 22px 20px;
+            padding: 20px;
             display: flex;
             align-items: center;
             gap: 13px;
@@ -152,7 +124,7 @@
 
         .nav-group {
             font-size: .68rem;
-            font-weight: 600;
+            font-weight: 500;
             color: var(--ink-3);
             padding: 0 12px;
             margin: 20px 0 8px;
@@ -163,14 +135,14 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 11px 13px;
-            min-height: 44px;
+            padding: 8px 12px;
+            min-height: 40px;
             border-radius: var(--r-sm);
             color: var(--ink-2);
             text-decoration: none;
             font-size: .875rem;
             font-weight: 500;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
             cursor: pointer;
             transition: background .22s var(--ease-out), color .22s var(--ease-out);
         }
@@ -181,10 +153,9 @@
         }
 
         .nav-link-s.active {
-            background: rgba(64, 200, 224, .13);
-            border: 1px solid rgba(64, 200, 224, .22);
-            color: #a8ecf7;
-            font-weight: 600;
+            background: var(--raised);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+            color: var(--ink);
         }
 
         .nav-link-s i { font-size: 1.05rem; width: 19px; text-align: center; }
@@ -194,19 +165,19 @@
             border-top: 1px solid var(--glass-edge);
         }
 
-        .who { display: flex; align-items: center; gap: 11px; }
+        .who { display: flex; align-items: center; gap: 12px; }
 
         .who-badge {
             width: 34px; height: 34px;
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(64,200,224,.3), rgba(10,132,255,.3));
+            background: var(--raised);
             border: 1px solid var(--glass-edge);
             display: flex; align-items: center; justify-content: center;
-            font-size: .74rem; font-weight: 700;
+            font-size: .74rem; font-weight: 500;
             flex-shrink: 0;
         }
 
-        .who-name { font-size: .82rem; font-weight: 600; }
+        .who-name { font-size: .82rem; font-weight: 500; }
         .who-sub  { font-size: .68rem; color: var(--ink-3); }
 
         /* ═══ Layout ═══ */
@@ -214,314 +185,180 @@
             position: relative;
             z-index: 1;
             margin-left: var(--sidebar-w);
-            padding: 30px 34px 60px;
+            padding: 32px 32px 64px;
             min-height: 100vh;
         }
 
-        /* ═══ Hero ═══ */
-        .hero {
-            padding: 36px 40px;
-            border-radius: var(--r-lg);
+        /* ═══ Cabeçalho da página ═══ */
+        .page-head {
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: space-between;
-            gap: 40px;
+            gap: 24px;
             flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        .page-head-txt { flex: 1 1 480px; min-width: 0; }
+
+        .page-h {
+            font-size: 1.75rem;
+            font-weight: 500;
+            line-height: 1.15;
+            letter-spacing: 0;
+            margin: 0 0 8px;
+        }
+
+        .page-p {
+            font-size: .875rem;
+            line-height: 1.6;
+            color: var(--ink-2);
+            max-width: 72ch;
+            margin: 0;
         }
 
         /* Escondido apenas quando o JS vai revelar com animação. */
-        .js .hero,
-        .js .liquid-card,
-        .js .tile,
+        .js .page-head,
+        .js .kpi,
         .js .chart-panel,
+        .js .side-panel,
         .js .log-panel { opacity: 0; }
 
         .verdict {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
-            padding: 7px 15px 7px 12px;
-            border-radius: 999px;
-            font-size: .8rem;
-            font-weight: 600;
-            margin-bottom: 20px;
+            gap: 8px;
+            padding: 4px 10px 4px 8px;
+            border-radius: 6px;
+            font-size: .78rem;
+            font-weight: 500;
+            margin-bottom: 12px;
         }
-
-        .verdict-ok {
-            background: rgba(48, 209, 88, .14);
-            border: 1px solid rgba(48, 209, 88, .3);
-            color: #7ee89b;
-        }
-
-        .verdict-bad {
-            background: rgba(255, 69, 58, .14);
-            border: 1px solid rgba(255, 69, 58, .32);
-            color: #ff9a93;
-        }
-
-        .verdict-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .verdict-ok     { background: rgba(76,195,138,.12); border: 1px solid rgba(76,195,138,.24); color: var(--green); }
+        .verdict-bad    { background: rgba(229,72,77,.12);  border: 1px solid rgba(229,72,77,.26);  color: var(--red-txt); }
+        .verdict-neutro { background: var(--raised); border: 1px solid var(--glass-edge); color: var(--ink-2); }
+        .verdict-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
         .verdict-ok  .verdict-dot { background: var(--green); }
         .verdict-bad .verdict-dot { background: var(--red); }
+        .verdict-neutro .verdict-dot { background: var(--ink-3); }
 
-        .hero-h {
-            font-size: clamp(1.7rem, 3.3vw, 2.65rem);
-            font-weight: 700;
-            line-height: 1.12;
-            letter-spacing: -.035em;
-            margin: 0 0 14px;
-            max-width: 19ch;
-        }
-
-        .hero-p {
-            font-size: .93rem;
-            line-height: 1.62;
-            color: var(--ink-2);
-            max-width: 46ch;
-            margin: 0;
-        }
-
-        .hero-acts { display: flex; gap: 11px; flex-wrap: wrap; margin-top: 26px; }
 
         .btn-s {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 12px 20px;
-            min-height: 44px;
-            border-radius: 999px;
-            font-size: .865rem;
-            font-weight: 600;
+            padding: 0 16px;
+            height: 40px;
+            border-radius: 8px;
+            font-size: .875rem;
+            font-weight: 500;
             text-decoration: none;
             cursor: pointer;
             border: 1px solid var(--glass-edge);
-            background: var(--glass-2);
+            background: var(--raised);
             color: var(--ink);
-            transition: background .22s var(--ease-out), border-color .22s var(--ease-out);
+            transition: background-color .16s var(--ease-out), border-color .16s var(--ease-out);
+            box-shadow: inset 0 1px 0 rgba(167, 235, 242, .1), 0 1px 2px rgba(0, 0, 0, .3);
+        }
+        .btn-s:hover { background: #034470; border-color: rgba(167,235,242,.14); color: var(--ink); }
+        .btn-s:active { transform: scale(.98); }
+        .btn-s-fill { background: var(--blue); border-color: var(--blue); color: var(--accent-ink); }
+        .btn-s-fill:hover { background: #6fc0d1; border-color: #6fc0d1; color: var(--accent-ink); }
+
+        /* ═══ Indicadores ═══ */
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
         }
 
-        .btn-s:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); color: var(--ink); }
-
-        .btn-s-fill {
-            background: var(--blue);
-            border-color: var(--blue);
-            color: #fff;
-        }
-        .btn-s-fill:hover { background: #2a96ff; border-color: #2a96ff; color: #fff; }
-
-        /* ═══ Parâmetros avaliados ═══ */
-        .hero-text { flex: 1 1 420px; min-width: 0; }
-
-        /* ═══ O indicador: conformidade da leitura ═══ */
-        .ring-wrap {
-            position: relative;
-            width: 236px; height: 236px;
-            flex-shrink: 0;
-        }
-
-        .ring-halo {
-            position: absolute;
-            inset: 12px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(64,200,224,.2), transparent 66%);
-        }
-
-        .ring-wrap.completo .ring-halo { background: radial-gradient(circle, rgba(48,209,88,.24), transparent 66%); }
-
-        .ring-svg { position: relative; display: block; transform: rotate(-90deg); }
-
-        .ring-track { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 13; }
-
-        .ring-arc {
-            fill: none;
-            stroke-width: 13;
-            stroke-linecap: round;
-            stroke: url(#arcGrad);
-        }
-
-        .ring-wrap.completo .ring-arc { stroke: url(#arcGradFeito); }
-
-        .ring-core {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .ring-num {
-            font-size: 3.1rem;
-            font-weight: 700;
-            line-height: 1;
-            letter-spacing: -.045em;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .ring-unit {
-            font-size: .83rem;
-            font-weight: 600;
-            color: var(--teal);
-            margin-top: 5px;
-        }
-
-        .ring-wrap.completo .ring-unit { color: var(--green); }
-
-        .ring-cap {
-            font-size: .7rem;
-            color: var(--ink-3);
-            margin-top: 7px;
-            font-weight: 500;
-        }
-
-        /* ═══ Seções ═══ */
-        .sec-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin: 44px 0 16px;
-        }
-
-        .sec-title {
-            font-size: 1.14rem;
-            font-weight: 700;
-            letter-spacing: -.025em;
-        }
-
-        .sec-note { font-size: .8rem; color: var(--ink-3); }
-
-        /* ═══ Cartão líquido (vazão) ═══ */
-        .liquid-card {
-            position: relative;
-            padding: 26px 28px 0;
-            border-radius: var(--r-lg);
-            overflow: hidden;
-            height: 100%;
-            min-height: 272px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .liquid-body { position: relative; z-index: 2; }
-
-        .liquid-label { font-size: .84rem; font-weight: 600; color: var(--ink-2); }
-
-        .liquid-read {
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-            margin: 8px 0 4px;
-        }
-
-        .liquid-num {
-            font-size: 3.3rem;
-            font-weight: 700;
-            line-height: 1;
-            letter-spacing: -.045em;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .liquid-unit { font-size: 1rem; font-weight: 600; color: var(--teal); }
-
-        .liquid-cap { font-size: .78rem; color: var(--ink-3); font-weight: 500; }
-
-        /* água */
-        .liquid-fill {
-            position: absolute;
-            left: 0; right: 0; bottom: 0;
-            height: 0;
-            z-index: 1;
-            background: linear-gradient(180deg, rgba(64,200,224,.3), rgba(10,132,255,.17));
-            transition: height 1.5s var(--ease-out);
-        }
-
-        .wave {
-            position: absolute;
-            bottom: 100%;
-            left: 0;
-            width: 220%;
-            height: 26px;
-        }
-
-        .wave path { fill: rgba(64, 200, 224, .32); }
-
-        .wave-back { opacity: .55; }
-        .wave-back path { fill: rgba(10, 132, 255, .3); }
-
-        .liquid-foot {
-            position: relative;
-            z-index: 2;
-            margin-top: auto;
-            padding: 14px 0 18px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 14px;
-        }
-
-        .spark { display: block; }
-
-        .foot-stat { text-align: right; }
-        .foot-stat-k { font-size: .68rem; color: var(--ink-3); font-weight: 500; }
-        .foot-stat-v { font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-
-        /* ═══ Tiles ═══ */
-        .tile {
-            padding: 19px 21px;
+        .kpi {
+            padding: 16px 20px 20px;
             border-radius: var(--r-md);
-            height: 100%;
+            min-width: 0;
         }
 
-        .tile-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 13px;
-        }
+        .kpi-k { font-size: .8rem; color: var(--ink-2); margin-bottom: 12px; }
 
-        .tile-label { font-size: .8rem; font-weight: 600; color: var(--ink-2); }
-
-        .tile-ico {
-            width: 31px; height: 31px;
-            border-radius: 9px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: .92rem;
-            flex-shrink: 0;
-            background: rgba(255,255,255,.06);
-            border: 1px solid var(--glass-edge);
-        }
-
-        .tile-num {
-            font-size: 1.82rem;
-            font-weight: 700;
+        .kpi-v {
+            font-size: 1.875rem;
+            font-weight: 500;
             line-height: 1;
-            letter-spacing: -.035em;
+            letter-spacing: 0;
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .kpi-v small {
+            font-size: .8rem;
+            font-weight: 400;
+            color: var(--ink-3);
+            margin-left: 6px;
+            letter-spacing: 0;
         }
 
-        .tile-cap { font-size: .72rem; color: var(--ink-3); margin-top: 7px; font-weight: 500; }
+        .kpi-cap { font-size: .8rem; color: var(--ink-2); margin-top: 8px; }
+        .kpi-meta {
+            display: flex; align-items: center; gap: 6px;
+            font-family: var(--mono);
+            font-size: .72rem;
+            color: var(--ink-3);
+            margin-top: 8px;
+        }
 
-        .tile-bar {
+        .meta-bar {
             height: 4px;
-            border-radius: 999px;
-            background: rgba(255,255,255,.08);
-            margin-top: 13px;
+            border-radius: 2px;
+            background: rgba(167,235,242,.08);
+            margin-top: 12px;
             overflow: hidden;
         }
+        .meta-bar span { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
 
-        .tile-bar span {
-            display: block;
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); flex-shrink: 0; }
+        .status-dot.on { background: var(--green); }
+
+        .warn-txt { color: var(--orange); }
+
+        /* ═══ Painel lateral: parâmetros da última leitura ═══ */
+        .side-panel {
+            padding: 20px 24px 8px;
+            border-radius: var(--r-lg);
             height: 100%;
-            width: 0;
-            border-radius: 999px;
-            transition: width 1.3s var(--ease-out);
+        }
+        .side-panel .panel-sub { margin-bottom: 8px; }
+
+        .param { padding: 16px 0; border-bottom: 1px solid var(--glass-edge); }
+        .param:last-child { border-bottom: none; }
+
+        .param-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+        .param-k { font-size: .875rem; color: var(--ink); }
+        .param-v { font-size: 1.125rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .param-v small { font-size: .75rem; font-weight: 400; color: var(--ink-3); }
+        .param-cap { font-size: .75rem; color: var(--ink-3); margin-top: 8px; }
+        .param .tile-bar { margin-top: 12px; }
+
+        /* Barra com a régua da Portaria */
+        .tile-bar {
+            position: relative;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(167,235,242,.08);
+            margin-top: 12px;
+        }
+        .tile-bar span { display: block; height: 100%; width: 0; border-radius: 2px; }
+
+        /* Régua da Portaria: marca fina no limite legal do parâmetro */
+        .regua {
+            position: absolute;
+            top: -4px; bottom: -4px;
+            width: 2px;
+            margin-left: -1px;
+            background: var(--ink);
+            border-radius: 1px;
         }
 
         .ok-txt   { color: var(--green); }
-        .bad-txt  { color: var(--red); }
+        .bad-txt  { color: var(--red-txt); }
         .none-txt { color: var(--ink-3); }
 
         /* Valor de uma medição anterior. Fica em cinza, sem o verde/vermelho
@@ -529,24 +366,12 @@
            não se a água está conforme agora. */
         .old-txt  { color: var(--ink-2); }
 
-        .tile-when {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            margin-top: 7px;
-            padding: 3px 8px;
-            border-radius: 999px;
-            font-size: .68rem;
-            font-weight: 600;
-            color: var(--ink-2);
-            background: rgba(255,255,255,.06);
-            border: 1px solid var(--glass-edge);
-        }
-        .tile-when i { font-size: .64rem; opacity: .85; }
+        .panel-note { font-size: .75rem; color: var(--ink-3); margin-top: 12px; }
+        .log-head { margin-bottom: 8px; }
 
         /* ═══ Painel de gráficos ═══ */
         .chart-panel {
-            padding: 24px 26px 20px;
+            padding: 24px 24px 20px;
             border-radius: var(--r-lg);
         }
 
@@ -565,7 +390,7 @@
             gap: 3px;
             background: rgba(255,255,255,.05);
             border: 1px solid var(--glass-edge);
-            border-radius: 14px;
+            border-radius: 10px;
         }
 
         .seg-btn {
@@ -574,9 +399,9 @@
             color: var(--ink-2);
             padding: 9px 17px;
             min-height: 40px;
-            border-radius: 11px;
+            border-radius: 6px;
             font-size: .845rem;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -588,7 +413,7 @@
         .seg-btn:hover { color: var(--ink); }
 
         .seg-btn.active {
-            background: rgba(255,255,255,.1);
+            background: var(--raised);
             color: var(--ink);
             box-shadow: 0 1px 0 rgba(255,255,255,.07) inset;
         }
@@ -599,7 +424,7 @@
             gap: 2px;
             background: rgba(255,255,255,.04);
             border: 1px solid var(--glass-edge);
-            border-radius: 12px;
+            border-radius: 9px;
         }
 
         .mini-btn {
@@ -608,9 +433,9 @@
             color: var(--ink-3);
             padding: 7px 13px;
             min-height: 36px;
-            border-radius: 9px;
+            border-radius: 6px;
             font-size: .775rem;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
             white-space: nowrap;
             transition: background .22s var(--ease-out), color .22s var(--ease-out);
@@ -625,9 +450,9 @@
             color: var(--ink-3);
             padding: 7px 13px;
             min-height: 36px;
-            border-radius: 999px;
+            border-radius: 8px;
             font-size: .775rem;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -639,9 +464,9 @@
         .chip:hover { color: var(--ink-2); border-color: rgba(255,255,255,.16); }
 
         .chip.on {
-            background: rgba(64,200,224,.14);
-            border-color: rgba(64,200,224,.3);
-            color: #a8ecf7;
+            background: var(--raised);
+            border-color: rgba(167,235,242,.14);
+            color: var(--ink);
         }
 
         .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .45; }
@@ -656,7 +481,7 @@
             padding: 18px 0 10px;
         }
 
-        .panel-h { font-size: .96rem; font-weight: 600; }
+        .panel-h { font-size: .96rem; font-weight: 500; }
         .panel-sub { font-size: .775rem; color: var(--ink-3); margin-top: 3px; }
 
         .pane { display: none; }
@@ -684,7 +509,7 @@
         .strip-k { font-size: .68rem; color: var(--ink-3); font-weight: 500; }
         .strip-v {
             font-size: 1.06rem;
-            font-weight: 700;
+            font-weight: 500;
             margin-top: 3px;
             font-variant-numeric: tabular-nums;
         }
@@ -692,6 +517,7 @@
 
         /* ═══ Registro ═══ */
         .log-panel {
+            margin-top: 16px;
             padding: 22px 24px;
             border-radius: var(--r-lg);
         }
@@ -700,7 +526,7 @@
 
         .table thead th {
             font-size: .72rem;
-            font-weight: 600;
+            font-weight: 500;
             color: var(--ink-3);
             background: transparent;
             border-bottom: 1px solid var(--glass-edge);
@@ -724,20 +550,20 @@
         .table tbody tr { transition: background .22s var(--ease-out); }
         .table tbody tr:hover td { background: rgba(255,255,255,.035); }
 
-        .table tbody tr.hit td { background: rgba(64,200,224,.1); }
+        .table tbody tr.hit td { background: rgba(84,172,191,.12); }
         .table tbody tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
 
         .tag {
             font-size: .72rem;
             padding: 4px 10px;
-            border-radius: 999px;
-            font-weight: 600;
+            border-radius: 6px;
+            font-weight: 500;
             display: inline-block;
             border: 1px solid transparent;
         }
 
-        .tag-ok    { background: rgba(48,209,88,.14);  border-color: rgba(48,209,88,.28);  color: #7ee89b; }
-        .tag-bad   { background: rgba(255,69,58,.14);  border-color: rgba(255,69,58,.3);   color: #ff9a93; }
+        .tag-ok    { background: rgba(48,209,88,.14);  border-color: rgba(48,209,88,.28);  color: var(--green); }
+        .tag-bad   { background: rgba(255,69,58,.14);  border-color: rgba(255,69,58,.3);   color: var(--red-txt); }
 
         /* Sem veredito: cinza neutro, nem verde nem vermelho. Pintar de
            vermelho afirmaria um problema que ninguém constatou. */
@@ -746,8 +572,8 @@
             border-color: var(--glass-edge);
             color: var(--ink-2);
         }
-        .tag-trat  { background: rgba(10,132,255,.14); border-color: rgba(10,132,255,.28); color: #8fc6ff; }
-        .tag-bruta { background: rgba(255,159,10,.14); border-color: rgba(255,159,10,.28); color: #ffce7a; }
+        .tag-trat  { background: var(--raised); border-color: var(--glass-edge); color: var(--ink); }
+        .tag-bruta { background: transparent; border-color: var(--glass-edge); color: var(--ink-2); }
 
         .nil { color: var(--ink-3); opacity: .55; }
 
@@ -764,16 +590,15 @@
         .js-plotly-plot .modebar-btn path { fill: var(--ink-3) !important; }
         .js-plotly-plot .modebar-btn:hover path { fill: var(--teal) !important; }
         .js-plotly-plot .rangeslider-mask-min,
-        .js-plotly-plot .rangeslider-mask-max { fill: rgba(8,11,18,.72) !important; }
+        .js-plotly-plot .rangeslider-mask-max { fill: rgba(1,20,46,.72) !important; }
 
         /* ═══ Responsivo ═══ */
-        @media (max-width: 1200px) {
-            .hero { padding: 30px 30px; }
-            .ring-wrap { width: 200px; height: 200px; }
-            .ring-num { font-size: 2.7rem; }
+        @media (max-width: 1400px) {
+            .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
         @media (max-width: 992px) {
+            .brand-unit { display: none; }
             .sidebar {
                 position: relative;
                 width: 100%;
@@ -789,47 +614,30 @@
             .nav-link-s { margin-bottom: 0; white-space: nowrap; }
             .brand { border-bottom: none; padding: 14px 18px; }
             .shell { margin-left: 0; padding: 20px 18px 48px; }
-            .hero { justify-content: center; text-align: center; }
-            .hero-h, .hero-p { max-width: none; }
-            .hero-acts { justify-content: center; }
         }
 
         @media (max-width: 575px) {
-            .shell { padding: 16px 14px 40px; }
-            .hero { padding: 26px 20px; }
-            .liquid-card { padding: 22px 22px 0; min-height: 244px; }
-            .liquid-num { font-size: 2.7rem; }
-            .ring-wrap { width: 184px; height: 184px; }
-            .ring-num { font-size: 2.4rem; }
+            .shell { padding: 16px 16px 40px; }
+            .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+            .kpi { padding: 16px; }
+            .kpi-v { font-size: 1.5rem; }
+            .page-h { font-size: 1.5rem; }
+            .hero-acts { width: 100%; }
+            .hero-acts .btn-s { flex: 1; justify-content: center; }
             .strip-cell { flex: 1 1 50%; min-width: 50%; }
         }
 
         /* ═══ Movimento reduzido ═══ */
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            .wave { animation: none !important; }
-            .liquid-fill, .tile-bar span { transition: none !important; }
             * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
         }
 
-        @media (prefers-reduced-motion: no-preference) {
-            .wave       { animation: drift 8s linear infinite; }
-            .wave-back  { animation: drift 12s linear infinite reverse; }
-            .ring-halo  { animation: breathe 5s ease-in-out infinite; }
-        }
 
-        @keyframes drift   { to { transform: translateX(-54.5%); } }
-        @keyframes breathe { 0%, 100% { opacity: .62; transform: scale(1); } 50% { opacity: 1; transform: scale(1.045); } }
     </style>
 </head>
 <body>
 
-<!-- Aurora -->
-<div class="aurora" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-</div>
 
 <!-- ═══ SIDEBAR ═══ -->
 <aside class="sidebar">
@@ -873,28 +681,37 @@
 <!-- ═══ CONTEÚDO ═══ -->
 <main class="shell">
 
-    <!-- ─── Hero com o indicador ─── -->
-    <section class="hero glass" id="hero">
-        <div class="hero-text">
-            {% if ultima_leitura %}
-                <div class="verdict {% if tudo_conforme %}verdict-ok{% else %}verdict-bad{% endif %}">
-                    <span class="verdict-dot"></span>
-                    {% if tudo_conforme %}
-                        Conforme
+    <!-- ─── Cabeçalho: situação da última leitura ─── -->
+    <header class="page-head" id="hero">
+        <div class="page-head-txt">
+            {% if ultima_leitura and sem_avaliacao %}
+                <div class="verdict verdict-neutro"><span class="verdict-dot"></span>Não avaliada</div>
+                <h1 class="page-h">
+                    {% if ultima_etapa and ultima_etapa != 'Água tratada' %}
+                        Amostra da etapa: {{ ultima_etapa|lower }}
                     {% else %}
-                        {{ qtd_fora }} parâmetro{{ qtd_fora|pluralize }} fora do padrão
-                    {% endif %}
-                </div>
-
-                <h1 class="hero-h">
-                    {% if tudo_conforme %}
-                        Água dentro do padrão de potabilidade
-                    {% else %}
-                        {{ nomes_fora }} fora do padrão
+                        Leitura sem parâmetro da portaria
                     {% endif %}
                 </h1>
-
-                <p class="hero-p">
+                <p class="page-p">
+                    {% if ultima_etapa and ultima_etapa != 'Água tratada' %}
+                        Os limites da Portaria GM/MS nº 888/2021 valem para a água tratada,
+                        por isso esta amostra não é avaliada quanto à potabilidade.
+                    {% else %}
+                        A leitura mais recente não traz parâmetro da Portaria GM/MS nº 888/2021
+                        para avaliar a potabilidade.
+                    {% endif %}
+                    Medido em {{ ultima_horario_local|date:"j \d\e F \d\e Y"|lower }}, às {{ ultima_horario_local|date:"H:i" }}.
+                </p>
+            {% elif ultima_leitura %}
+                <div class="verdict {% if tudo_conforme %}verdict-ok{% else %}verdict-bad{% endif %}">
+                    <span class="verdict-dot"></span>
+                    {% if tudo_conforme %}Conforme{% else %}{{ qtd_fora }} parâmetro{{ qtd_fora|pluralize }} fora do padrão{% endif %}
+                </div>
+                <h1 class="page-h">
+                    {% if tudo_conforme %}Água dentro do padrão de potabilidade{% else %}{{ nomes_fora }} fora do padrão{% endif %}
+                </h1>
+                <p class="page-p">
                     {% if tudo_conforme %}
                         {% if qtd_medidos == 1 %}
                             O único parâmetro medido nesta leitura está dentro do limite
@@ -910,234 +727,106 @@
                     {% endif %}
                     Medido em {{ ultima_horario_local|date:"j \d\e F \d\e Y"|lower }}, às {{ ultima_horario_local|date:"H:i" }}.
                 </p>
-
             {% else %}
-                <h1 class="hero-h">Nenhuma leitura registrada</h1>
-                <p class="hero-p">Registre a primeira leitura para o painel começar a acompanhar a qualidade da água.</p>
+                <h1 class="page-h">Nenhuma leitura registrada</h1>
+                <p class="page-p">Registre a primeira leitura para o painel começar a acompanhar a qualidade da água.</p>
             {% endif %}
-
-            <div class="hero-acts">
-                <a href="{% url 'nova_leitura' %}" class="btn-s btn-s-fill">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Registrar leitura
-                </a>
-                <a href="{% url 'relatorio' %}" class="btn-s">
-                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Ver relatório
-                </a>
-            </div>
         </div>
 
-        {% if ultima_leitura %}
-        <div class="ring-wrap{% if amostras_realizadas >= amostras_exigidas %} completo{% endif %}" id="ringWrap"
-             data-feitas="{{ amostras_realizadas }}" data-exigidas="{{ amostras_exigidas }}">
-            <div class="ring-halo" aria-hidden="true"></div>
-            <svg class="ring-svg" width="236" height="236" viewBox="0 0 236 236" aria-hidden="true">
-                <defs>
-                    <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%"   stop-color="#40c8e0"/>
-                        <stop offset="100%" stop-color="#0a84ff"/>
-                    </linearGradient>
-                    <linearGradient id="arcGradFeito" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%"   stop-color="#30d158"/>
-                        <stop offset="100%" stop-color="#40c8e0"/>
-                    </linearGradient>
-                </defs>
-                <circle class="ring-track" cx="118" cy="118" r="94"/>
-                <circle class="ring-arc" id="ringArc" cx="118" cy="118" r="94"/>
-            </svg>
-            <div class="ring-core">
-                <div class="ring-num" id="ringNum">{{ amostras_realizadas }}</div>
-                <div class="ring-unit">de {{ amostras_exigidas }} amostras</div>
-                <div class="ring-cap">
-                    {% if amostras_restantes %}
-                        faltam {{ amostras_restantes }} {{ amostras_rotulo }}
-                    {% else %}
-                        meta cumprida {{ amostras_rotulo }}
-                    {% endif %}
-                </div>
-            </div>
+        <div class="hero-acts">
+            <a href="{% url 'relatorio' %}" class="btn-s">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Ver relatório
+            </a>
+            <a href="{% url 'nova_leitura' %}" class="btn-s btn-s-fill">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Registrar leitura
+            </a>
         </div>
-        {% endif %}
-    </section>
+    </header>
 
     {% if ultima_leitura %}
-    <!-- ─── Leituras ─── -->
-    <div class="sec-head">
-        <h2 class="sec-title">Leitura mais recente</h2>
-        <span class="sec-note">Comparada ao intervalo exigido pela portaria</span>
-    </div>
-
-    <div class="row g-3">
-        <!-- Cartão líquido: vazão -->
-        <div class="col-lg-6">
-            <div class="liquid-card glass" id="liquidVazao">
-                <div class="liquid-fill" id="liquidFill">
-                    <svg class="wave wave-back" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true">
-                        <path d="M0,13 C150,26 300,0 600,13 C900,26 1050,0 1200,13 L1200,26 L0,26 Z"/>
-                    </svg>
-                    <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true">
-                        <path d="M0,13 C150,0 300,26 600,13 C900,0 1050,26 1200,13 L1200,26 L0,26 Z"/>
-                    </svg>
+    <!-- ─── Indicadores ─── -->
+    <section class="kpis" aria-label="Indicadores da estação">
+        <!-- Turbidez da última leitura, contra o limite da portaria -->
+        <div class="kpi glass">
+            <div class="kpi-k">Turbidez tratada</div>
+            {% if ultima_leitura.turbidez_ntu is not None %}
+                <div class="kpi-v {% if ultima_leitura.turbidez_ntu <= 5 %}ok-txt{% else %}bad-txt{% endif %}">{{ ultima_leitura.turbidez_ntu|floatformat:2 }}<small>NTU</small></div>
+                <div class="kpi-cap">{% if ultima_leitura.turbidez_ntu <= 5 %}Dentro do limite de 5,0 NTU{% else %}Acima do limite de 5,0 NTU{% endif %}</div>
+                <div class="tile-bar" data-max="7.5" data-limites="5">
+                    <span data-fill="{% widthratio ultima_leitura.turbidez_ntu 7.5 100 %}"
+                          style="background: {% if ultima_leitura.turbidez_ntu <= 5 %}var(--green){% else %}var(--red){% endif %};"></span>
                 </div>
+            {% elif ultimas_medidas.turbidez %}
+                <div class="kpi-v old-txt">{{ ultimas_medidas.turbidez.valor|floatformat:2 }}<small>NTU</small></div>
+                <div class="kpi-cap">Medida em {{ ultimas_medidas.turbidez.quando|date:"d/m H:i" }}</div>
+            {% else %}
+                <div class="kpi-v none-txt">—</div>
+                <div class="kpi-cap">Nunca medida</div>
+            {% endif %}
+        </div>
 
-                <div class="liquid-body">
-                    <div class="liquid-label">Vazão tratada</div>
-                    <div class="liquid-read">
-                        <span class="liquid-num" id="vazaoNum">{% if fonte_vazao %}{{ fonte_vazao.vazao|floatformat:1 }}{% else %}—{% endif %}</span>
-                        <span class="liquid-unit">L/s</span>
-                    </div>
-                    <div class="liquid-cap">
-                        {% if fonte_vazao.nivel %}
-                            Convertida de {{ fonte_vazao.nivel|floatformat:1 }} cm lidos na calha Parshall
-                        {% elif fonte_vazao %}
-                            Informada sem leitura de nível na calha
-                        {% else %}
-                            Nenhuma leitura de vazão registrada
-                        {% endif %}
-                        {% if fonte_vazao_antiga %}
-                            <br>Medida em {{ fonte_vazao.rotulo }}
-                        {% endif %}
-                    </div>
-                </div>
+        <!-- Vazão do sensor na calha Parshall -->
+        <div class="kpi glass">
+            <div class="kpi-k">Vazão tratada</div>
+            <div class="kpi-v">{% if fonte_vazao %}{{ fonte_vazao.vazao|floatformat:1 }}<small>L/s</small>{% else %}—{% endif %}</div>
+            <div class="kpi-cap">
+                {% if fonte_vazao.nivel %}
+                    {{ fonte_vazao.nivel|floatformat:1 }} de {{ nivel_maximo_cm|floatformat:0 }} cm na calha Parshall
+                {% elif fonte_vazao %}
+                    Sem leitura de nível na calha
+                {% else %}
+                    Nenhuma leitura de vazão
+                {% endif %}
+            </div>
+            {% if fonte_vazao_antiga %}<div class="kpi-meta">Medida em {{ fonte_vazao.rotulo }}</div>{% endif %}
+        </div>
 
-                <div class="liquid-foot">
-                    <svg class="spark" id="sparkVazao" width="170" height="40" viewBox="0 0 170 40" aria-hidden="true"></svg>
-                    <div class="foot-stat">
-                        <div class="foot-stat-k">Nível na calha</div>
-                        <div class="foot-stat-v">
-                            {% if fonte_vazao.nivel %}
-                                {{ fonte_vazao.nivel|floatformat:1 }} de {{ nivel_maximo_cm|floatformat:0 }} cm
-                            {% else %}
-                                — de {{ nivel_maximo_cm|floatformat:0 }} cm
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
+        <!-- Consumo de coagulante: M = D × Q / 1000 -->
+        <div class="kpi glass">
+            <div class="kpi-k">Sulfato de alumínio</div>
+            {% if dosagem and dosagem.consumo_kg_h is not None %}
+                <div class="kpi-v">{{ dosagem.consumo_kg_h }}<small>kg/h</small></div>
+                <div class="kpi-cap">{{ dosagem.dose_mgl }} mg/L × {{ dosagem.vazao_m3h }} m³/h</div>
+                {% if dosagem.jar_antigo %}
+                    <div class="kpi-meta warn-txt">Jar test de {{ dosagem.jar_quando|date:"d/m H:i" }}, refaça o ensaio</div>
+                {% else %}
+                    <div class="kpi-meta">Jar test de {{ dosagem.jar_quando|date:"d/m H:i" }}</div>
+                {% endif %}
+            {% elif dosagem %}
+                <div class="kpi-v">{{ dosagem.dose_mgl }}<small>mg/L</small></div>
+                <div class="kpi-cap">Sem vazão para calcular kg/h</div>
+            {% else %}
+                <div class="kpi-v none-txt">—</div>
+                <div class="kpi-cap">Nenhum jar test registrado</div>
+            {% endif %}
+        </div>
+
+        <!-- Meta de amostragem da portaria -->
+        <div class="kpi glass">
+            <div class="kpi-k">Amostras {{ amostras_rotulo }}</div>
+            <div class="kpi-v">{{ amostras_realizadas }}<small>de {{ amostras_exigidas }}</small></div>
+            <div class="kpi-cap">{% if amostras_restantes %}Faltam {{ amostras_restantes }} {{ amostras_rotulo }}{% else %}Meta cumprida {{ amostras_rotulo }}{% endif %}</div>
+            <div class="meta-bar" role="img" aria-label="{{ amostras_realizadas }} de {{ amostras_exigidas }} amostras">
+                <span style="width: {{ amostras_pct|stringformat:'.1f' }}%;"></span>
             </div>
         </div>
 
-        <!-- Tiles -->
-        <div class="col-lg-6">
-            <div class="row g-3">
-                <div class="col-6">
-                    <div class="tile glass">
-                        <div class="tile-top">
-                            <span class="tile-label">pH</span>
-                            <span class="tile-ico"><i class="bi bi-activity" aria-hidden="true"></i></span>
-                        </div>
-                        {% if ultima_leitura.ph is not None %}
-                            <div class="tile-num {% if ultima_leitura.ph >= 6.0 and ultima_leitura.ph <= 9.5 %}ok-txt{% else %}bad-txt{% endif %}">{{ ultima_leitura.ph|floatformat:2 }}</div>
-                            <div class="tile-cap">
-                                {% if ultima_leitura.ph >= 6.0 and ultima_leitura.ph <= 9.5 %}Dentro da faixa de 6,0 a 9,5{% else %}Fora da faixa de 6,0 a 9,5{% endif %}
-                            </div>
-                            <div class="tile-bar">
-                                <span data-fill="{% widthratio ultima_leitura.ph 14 100 %}"
-                                      style="background: {% if ultima_leitura.ph >= 6.0 and ultima_leitura.ph <= 9.5 %}var(--green){% else %}var(--red){% endif %};"></span>
-                            </div>
-                        {% elif ultimas_medidas.ph %}
-                            <div class="tile-num old-txt">{{ ultimas_medidas.ph.valor|floatformat:2 }}</div>
-                            <div class="tile-cap">Não medido nesta leitura</div>
-                            <div class="tile-when">
-                                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                Medido em {{ ultimas_medidas.ph.quando|date:"d/m/Y" }} às {{ ultimas_medidas.ph.quando|date:"H:i" }}
-                            </div>
-                        {% else %}
-                            <div class="tile-num none-txt">—</div>
-                            <div class="tile-cap">Nunca medido</div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="tile glass">
-                        <div class="tile-top">
-                            <span class="tile-label">Cloro residual</span>
-                            <span class="tile-ico"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
-                        </div>
-                        {% if ultima_leitura.cloro_residual_mgl is not None %}
-                            <div class="tile-num {% if ultima_leitura.cloro_residual_mgl >= 0.2 and ultima_leitura.cloro_residual_mgl <= 5.0 %}ok-txt{% else %}bad-txt{% endif %}">{{ ultima_leitura.cloro_residual_mgl|floatformat:2 }}</div>
-                            <div class="tile-cap">mg/L, entre 0,2 e 5,0 permitidos</div>
-                            <div class="tile-bar">
-                                <span data-fill="{% widthratio ultima_leitura.cloro_residual_mgl 5 100 %}"
-                                      style="background: {% if ultima_leitura.cloro_residual_mgl >= 0.2 and ultima_leitura.cloro_residual_mgl <= 5.0 %}var(--green){% else %}var(--red){% endif %};"></span>
-                            </div>
-                        {% elif ultimas_medidas.cloro %}
-                            <div class="tile-num old-txt">{{ ultimas_medidas.cloro.valor|floatformat:2 }}</div>
-                            <div class="tile-cap">Não medido nesta leitura</div>
-                            <div class="tile-when">
-                                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                Medido em {{ ultimas_medidas.cloro.quando|date:"d/m/Y" }} às {{ ultimas_medidas.cloro.quando|date:"H:i" }}
-                            </div>
-                        {% else %}
-                            <div class="tile-num none-txt">—</div>
-                            <div class="tile-cap">Nunca medido</div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="tile glass">
-                        <div class="tile-top">
-                            <span class="tile-label">Cor aparente</span>
-                            <span class="tile-ico"><i class="bi bi-palette" aria-hidden="true"></i></span>
-                        </div>
-                        {% if ultima_leitura.cor_uh is not None %}
-                            <div class="tile-num {% if ultima_leitura.cor_uh <= 15 %}ok-txt{% else %}bad-txt{% endif %}">{{ ultima_leitura.cor_uh|floatformat:1 }}</div>
-                            <div class="tile-cap">uH, até 15 permitidos</div>
-                            <div class="tile-bar">
-                                <span data-fill="{% widthratio ultima_leitura.cor_uh 15 100 %}"
-                                      style="background: {% if ultima_leitura.cor_uh <= 15 %}var(--green){% else %}var(--red){% endif %};"></span>
-                            </div>
-                        {% elif ultimas_medidas.cor %}
-                            <div class="tile-num old-txt">{{ ultimas_medidas.cor.valor|floatformat:1 }}</div>
-                            <div class="tile-cap">Não medido nesta leitura</div>
-                            <div class="tile-when">
-                                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                Medido em {{ ultimas_medidas.cor.quando|date:"d/m/Y" }} às {{ ultimas_medidas.cor.quando|date:"H:i" }}
-                            </div>
-                        {% else %}
-                            <div class="tile-num none-txt">—</div>
-                            <div class="tile-cap">Nunca medido</div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="tile glass">
-                        <div class="tile-top">
-                            <span class="tile-label">Turbidez</span>
-                            <span class="tile-ico"><i class="bi bi-circle-half" aria-hidden="true"></i></span>
-                        </div>
-                        {% if ultima_leitura.turbidez_ntu is not None %}
-                            <div class="tile-num {% if ultima_leitura.turbidez_ntu <= 5 %}ok-txt{% else %}bad-txt{% endif %}">{{ ultima_leitura.turbidez_ntu|floatformat:2 }}</div>
-                            <div class="tile-cap">NTU, até 5,0 permitidos</div>
-                            <div class="tile-bar">
-                                <span data-fill="{% widthratio ultima_leitura.turbidez_ntu 5 100 %}"
-                                      style="background: {% if ultima_leitura.turbidez_ntu <= 5 %}var(--green){% else %}var(--red){% endif %};"></span>
-                            </div>
-                        {% elif ultimas_medidas.turbidez %}
-                            <div class="tile-num old-txt">{{ ultimas_medidas.turbidez.valor|floatformat:2 }}</div>
-                            <div class="tile-cap">Não medido nesta leitura</div>
-                            <div class="tile-when">
-                                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                Medido em {{ ultimas_medidas.turbidez.quando|date:"d/m/Y" }} às {{ ultimas_medidas.turbidez.quando|date:"H:i" }}
-                            </div>
-                        {% else %}
-                            <div class="tile-num none-txt">—</div>
-                            <div class="tile-cap">Nunca medido</div>
-                        {% endif %}
-                    </div>
-                </div>
+        <!-- Leituras automáticas do ESP32 -->
+        <div class="kpi glass" title="{% if sensor_ultima %}Última leitura do sensor: {{ sensor_ultima|date:'d/m H:i' }}{% else %}O sensor ainda não enviou leituras{% endif %}">
+            <div class="kpi-k">Leituras do sensor</div>
+            <div class="kpi-v">{{ sensor_total }}<small>no mês</small></div>
+            <div class="kpi-cap">{{ sensor_hoje }} hoje</div>
+            <div class="kpi-meta">
+                <span class="status-dot{% if sensor_online %} on{% endif %}" aria-hidden="true"></span>
+                {% if sensor_online %}Enviando{% elif sensor_ultima %}Sem envio desde {{ sensor_ultima|date:"d/m H:i" }}{% else %}Aguardando o primeiro envio{% endif %}
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- ─── Análise ─── -->
-    <div class="sec-head">
-        <h2 class="sec-title">Análise da série</h2>
-        <span class="sec-note">Arraste no gráfico para aproximar, duplo clique para voltar, clique num ponto para achá-lo no registro</span>
-    </div>
-
-    <section class="chart-panel glass" id="chartPanel">
+    <div class="row g-3 mt-0">
+        <div class="col-xl-8">
+            <!-- ─── Análise ─── -->
+            <section class="chart-panel glass" id="chartPanel">
         <div class="panel-top">
             <div class="seg" id="segMetricas" role="tablist">
                 <button class="seg-btn active" data-tab="vazao" role="tab" aria-selected="true">
@@ -1213,16 +902,51 @@
             </div>
             <div id="graficoComparar" style="height:392px;"></div>
         </div>
-    </section>
+        <div class="panel-note">Arraste no gráfico para aproximar, duplo clique para voltar, clique num ponto para achá-lo no registro</div>
+            </section>
+        </div>
+
+        <div class="col-xl-4">
+            <!-- ─── Parâmetros da última leitura, com a régua da portaria ─── -->
+            <section class="side-panel glass" id="sidePanel">
+                <div class="panel-h">Parâmetros da última leitura</div>
+                <div class="panel-sub">A marca branca é o limite da Portaria 888</div>
+
+                {% for p in parametros_painel %}
+                <div class="param">
+                    <div class="param-top">
+                        <span class="param-k">{{ p.nome }}</span>
+                        {% if p.valor is not None %}
+                            <span class="param-v {% if p.ok %}ok-txt{% else %}bad-txt{% endif %}">{{ p.valor_fmt }} <small>{{ p.unidade }}</small></span>
+                        {% elif p.antigo %}
+                            <span class="param-v old-txt">{{ p.antigo_fmt }} <small>{{ p.unidade }}</small></span>
+                        {% else %}
+                            <span class="param-v none-txt">—</span>
+                        {% endif %}
+                    </div>
+                    {% if p.valor is not None %}
+                        <div class="tile-bar" data-max="{{ p.escala }}" data-limites="{{ p.limites }}">
+                            <span data-fill="{{ p.fill }}" style="background: {% if p.ok %}var(--green){% else %}var(--red){% endif %};"></span>
+                        </div>
+                        <div class="param-cap">{{ p.faixa }}</div>
+                    {% elif p.antigo %}
+                        <div class="param-cap">Não medido nesta leitura · último em {{ p.antigo_quando|date:"d/m H:i" }}</div>
+                    {% else %}
+                        <div class="param-cap">Nunca medido · {{ p.faixa|lower }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
     {% endif %}
 
     <!-- ─── Registro ─── -->
-    <div class="sec-head">
-        <h2 class="sec-title">Registro de leituras</h2>
-        <span class="sec-note" id="logNote">As dez leituras mais recentes</span>
-    </div>
-
     <section class="log-panel glass" id="logPanel">
+        <div class="log-head">
+            <div class="panel-h">Registro de leituras</div>
+            <div class="panel-sub" id="logNote">As dez leituras mais recentes</div>
+        </div>
         <div class="table-responsive">
             <table class="table table-borderless">
                 <thead>
@@ -1249,6 +973,8 @@
                                 <span class="tag tag-trat">Tratada</span>
                             {% elif leitura.ponto_coleta == 'agua_bruta' %}
                                 <span class="tag tag-bruta">Bruta</span>
+                            {% elif leitura.etapa_rotulo %}
+                                <span class="tag">{{ leitura.etapa_rotulo }}</span>
                             {% else %}
                                 <span class="nil">—</span>
                             {% endif %}
@@ -1302,9 +1028,9 @@
     var LIMITE_TURBIDEZ = 5.0;
 
     var COR = {
-        teal:   '#40c8e0',
-        orange: '#ff9f0a',
-        red:    '#ff453a',
+        teal:   '#54acbf',
+        orange: '#e5a23a',
+        red:    '#e5484d',
         bruta:  '#c77b2a',
         grade:  'rgba(255,255,255,.07)',
         linha:  'rgba(255,255,255,.12)',
@@ -1316,45 +1042,21 @@
 
     // Mostra tudo sem animar. Usado com movimento reduzido e se o GSAP não carregar.
     function revelarTudo() {
-        document.querySelectorAll('.hero, .liquid-card, .tile, .chart-panel, .log-panel')
+        document.querySelectorAll('.page-head, .kpi, .chart-panel, .side-panel, .log-panel')
             .forEach(function (el) {
                 el.style.opacity = '1';
                 el.style.transform = 'none';
             });
-        document.querySelectorAll('.blob').forEach(function (b) { b.style.opacity = '.55'; });
     }
 
     function entrada() {
-        var blobs = document.querySelectorAll('.blob');
+        if (!ANIMAR) { revelarTudo(); return; }
 
-        if (!ANIMAR) {
-            revelarTudo();
-            return;
-        }
-
-        gsap.to(blobs, { opacity: .62, duration: 1.5, stagger: .18, ease: 'power1.out' });
-
-        var tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
-
-        tl.fromTo('#hero', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .66 })
-          .fromTo('#liquidVazao', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .52 }, '-=0.34')
-          .fromTo('.tile', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .46, stagger: .08 }, '-=0.38');
-
-        // Abaixo da dobra: revela quando entra na viewport, sem plugin.
-        ['#chartPanel', '#logPanel'].forEach(function (sel) {
-            var el = document.querySelector(sel);
-            if (!el) { return; }
-
-            var obs = new IntersectionObserver(function (entradas) {
-                entradas.forEach(function (e) {
-                    if (!e.isIntersecting) { return; }
-                    gsap.fromTo(el, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .55, ease: 'power2.out' });
-                    obs.unobserve(el);
-                });
-            }, { threshold: .12 });
-
-            obs.observe(el);
-        });
+        // Uma entrada só: o conteúdo sobe 8px e aparece, com pouco escalonamento.
+        gsap.timeline({ defaults: { ease: 'power3.out', duration: .4 } })
+            .fromTo('#hero', { opacity: 0, y: 8 }, { opacity: 1, y: 0 })
+            .fromTo('.kpi', { opacity: 0, y: 8 }, { opacity: 1, y: 0, stagger: .05 }, '-=0.25')
+            .fromTo('#chartPanel, #sidePanel, #logPanel', { opacity: 0, y: 8 }, { opacity: 1, y: 0, stagger: .05 }, '-=0.25');
     }
 
     /* ───────────── Números que contam ───────────── */
@@ -1405,6 +1107,9 @@
 
         contar(document.getElementById('ringNum'), feitas, 0);
 
+        var sn = document.getElementById('sensorNum');
+        if (sn) { contar(sn, parseInt(sn.textContent, 10) || 0, 0); }
+
         // Equivalente textual para leitor de tela — o visual não carrega sozinho.
         var faltam = Math.max(exigidas - feitas, 0);
         wrap.setAttribute('role', 'img');
@@ -1430,8 +1135,7 @@
 
         contar(document.getElementById('vazaoNum'), valor, 1);
 
-        // height tem transição no CSS; disparar no próximo frame garante a animação.
-        requestAnimationFrame(function () { fill.style.height = pct.toFixed(1) + '%'; });
+        fill.style.height = pct.toFixed(1) + '%';
 
         var card = document.getElementById('liquidVazao');
         if (card) {
@@ -1469,7 +1173,7 @@
         var area = 'M0,' + A + ' L' + pontos.join(' L') + ' L' + L + ',' + A + ' Z';
 
         svg.innerHTML =
-            '<path d="' + area + '" fill="rgba(64,200,224,.16)"/>' +
+            '<path d="' + area + '" fill="rgba(84,172,191,.18)"/>' +
             '<polyline points="' + pontos.join(' ') + '" fill="none" stroke="' + COR.teal +
             '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
     }
@@ -1478,8 +1182,20 @@
     function barras() {
         document.querySelectorAll('.tile-bar span[data-fill]').forEach(function (bar) {
             var pct = Math.max(Math.min(parseFloat(bar.dataset.fill) || 0, 100), 2);
-            if (!ANIMAR) { bar.style.width = pct + '%'; return; }
-            requestAnimationFrame(function () { bar.style.width = pct + '%'; });
+            bar.style.width = pct + '%';
+
+            // Régua da Portaria: uma marca em cada limite legal, na escala da barra.
+            var trilho = bar.parentNode;
+            var max = parseFloat(trilho.dataset.max);
+            if (!max || !trilho.dataset.limites) { return; }
+            trilho.dataset.limites.split('|').forEach(function (txt) {
+                var lim = parseFloat(txt.replace(',', '.'));
+                var marca = document.createElement('i');
+                marca.className = 'regua';
+                marca.style.left = (lim / max * 100).toFixed(2) + '%';
+                marca.title = 'Limite da Portaria 888: ' + txt;
+                trilho.appendChild(marca);
+            });
         });
     }
 
@@ -1490,7 +1206,7 @@
         return;
     }
 
-    var FONTE = { family: 'Plus Jakarta Sans, sans-serif', size: 11.5, color: COR.ink2 };
+    var FONTE = { family: 'IBM Plex Sans, sans-serif', size: 11.5, color: COR.ink2 };
 
     var CONFIG = {
         responsive: true,
@@ -1500,15 +1216,17 @@
     };
 
     var HOVER = {
-        bgcolor: 'rgba(16,20,28,.94)',
+        bgcolor: '#023859',
         bordercolor: 'rgba(255,255,255,.14)',
-        font: { color: '#f5f7fa', family: 'Plus Jakarta Sans, sans-serif', size: 11.5 },
+        font: { color: '#f5f7fa', family: 'IBM Plex Sans, sans-serif', size: 11.5 },
         align: 'left'
     };
 
     function eixoX() {
         return {
             type: 'date',
+            tickformat: '%H:%M<br>%d/%m',
+            hoverformat: '%d/%m/%Y %H:%M',
             gridcolor: COR.grade,
             linecolor: COR.linha,
             zeroline: false,
@@ -1531,11 +1249,11 @@
     var METRICAS = {
         vazao: {
             campo: 'vazao', nome: 'Vazão', unidade: 'L/s', casas: 1,
-            cor: COR.teal, fill: 'rgba(64,200,224,.16)', limite: null
+            cor: COR.teal, fill: 'rgba(84,172,191,.18)', limite: null
         },
         turbidez: {
             campo: 'turbidez', nome: 'Turbidez', unidade: 'NTU', casas: 2,
-            cor: COR.orange, fill: 'rgba(255,159,10,.15)', limite: LIMITE_TURBIDEZ
+            cor: COR.orange, fill: 'rgba(229,162,58,.15)', limite: LIMITE_TURBIDEZ
         }
     };
 
@@ -2054,6 +1772,53 @@
     etapa('o cartão de vazão', liquido);
     etapa('as barras dos tiles', barras);
     etapa('os gráficos', function () { desenhar(estado.aba); });
+})();
+</script>
+<span id="sigua-versao" hidden data-v="{{ ultima_leitura.pk|default:'0' }}"></span>
+<script>
+// Atualização automática: a cada 30 s pergunta ao servidor se chegou
+// leitura nova e só recarrega quando chegou. Não recarrega com a aba
+// escondida, com um campo em edição ou com uma janela (modal) aberta.
+(function () {
+    "use strict";
+    var INTERVALO_MS = 30000;
+    var marca = document.getElementById('sigua-versao');
+    if (!marca || !window.fetch || !window.DOMParser) return;
+    var atual = marca.getAttribute('data-v');
+
+    function ocupado() {
+        var a = document.activeElement;
+        if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return true;
+        return !!document.querySelector('.modal.show');
+    }
+
+    function checar() {
+        if (document.hidden || ocupado()) return;
+        fetch(location.href, { cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return (r.ok && !r.redirected) ? r.text() : null; })
+            .then(function (html) {
+                if (!html) return;
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var nova = doc.getElementById('sigua-versao');
+                if (nova && nova.getAttribute('data-v') !== atual) {
+                    try { sessionStorage.setItem('sigua-scroll', String(window.scrollY)); } catch (e) {}
+                    location.reload();
+                }
+            })
+            .catch(function () {});
+    }
+
+    window.addEventListener('load', function () {
+        try {
+            var y = sessionStorage.getItem('sigua-scroll');
+            if (y !== null) {
+                sessionStorage.removeItem('sigua-scroll');
+                window.scrollTo(0, parseInt(y, 10) || 0);
+            }
+        } catch (e) {}
+    });
+
+    setInterval(checar, INTERVALO_MS);
 })();
 </script>
 </body>

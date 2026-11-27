@@ -1,173 +1,168 @@
 """
-Módulo de ML para recomendação de dosagem de coagulante.
+Random Forest que prevê a dose ótima do jar test (D, em mg/L).
 
-Fluxo:
-  - Com menos de MIN_AMOSTRAS registros com feedback → usa fórmula especialista (cold start)
-  - Com dados suficientes → treina RandomForest e retorna predição com explicação
+Não depende de feedback do operador. Cada jar test registrado no SIGUA já é
+um exemplo rotulado:
+
+    entrada  qualidade da água bruta naquele momento
+             (turbidez, pH, cor e alcalinidade da água bruta)
+    alvo     dose ótima encontrada no ensaio (dose_otima_mgl)
+
+O modelo aprende a relação "água bruta → melhor dose" e, quando o jar test do
+dia ainda não foi feito (ou está velho), prevê o D. O consumo continua pela
+regra da ETA, M = D × Q / 1000, com Q vindo do sensor na calha Parshall.
+
+O jar test sempre tem prioridade: a previsão é só para o intervalo entre um
+ensaio e outro.
 """
+from datetime import timedelta
 
-import os
-import pickle
 import numpy as np
 
-MIN_AMOSTRAS = 20  # mínimo de feedbacks para ativar o ML
+# Ensaios necessários para começar a prever. Abaixo disso a floresta só
+# decora poucos pontos e o erro estimado não significa nada.
+MIN_JAR_TESTS = 10
 
-MODELO_PATH = os.path.join(os.path.dirname(__file__), 'modelo_treinado.pkl')
+# Até quanto tempo antes/depois do jar test se busca a água bruta que o
+# acompanha, quando o próprio registro do ensaio não trouxe esses valores.
+JANELA_PAREAMENTO_H = 3
 
-FEATURES = [
-    'turbidez_bruta_ntu',
-    'turbidez_ntu',
-    'cor_bruta_uh',
-    'cor_uh',
-    'ph_bruto',
-    'ph',
-    'cloro_residual_mgl',
-    'vazao_m3_dia',
-]
+# Idade máxima da leitura de água bruta usada como entrada da previsão.
+VALIDADE_BRUTA_H = 6
 
+FEATURES = ['turbidez_bruta_ntu', 'ph_bruto', 'cor_bruta_uh', 'alcalinidade_bruta']
+NOMES = {
+    'turbidez_bruta_ntu': 'turbidez bruta',
+    'ph_bruto': 'pH bruto',
+    'cor_bruta_uh': 'cor bruta',
+    'alcalinidade_bruta': 'alcalinidade bruta',
+}
 
-# ── Fórmula especialista (cold start) ──────────────────────────────────────
-
-def _dosagem_por_formula(turbidez_bruta, ph_bruto, vazao_m3_dia):
-    """
-    Estimativa baseada em conhecimento técnico de ETA:
-    - Base: 1 mg/L de sulfato para cada NTU de turbidez bruta
-    - Ajuste de pH: água ácida precisa de mais coagulante
-    - Ajuste de vazão: dosagem proporcional à produção
-    """
-    if turbidez_bruta is None or turbidez_bruta <= 0:
-        return None, None
-
-    dose_base = turbidez_bruta * 1.0  # mg/L por NTU
-
-    # Ajuste pH: fora da faixa ótima (6,5–7,5) aumenta necessidade
-    fator_ph = 1.0
-    if ph_bruto is not None:
-        if ph_bruto < 6.5:
-            fator_ph = 1.2
-        elif ph_bruto > 7.5:
-            fator_ph = 1.15
-
-    dose_estimada = round(dose_base * fator_ph, 1)
-    dose_estimada = max(5.0, min(dose_estimada, 80.0))  # limites práticos
-
-    justificativa = (
-        f"Estimativa baseada em fórmula especialista: "
-        f"turbidez bruta de {turbidez_bruta:.1f} NTU "
-        f"{'com ajuste de pH aplicado ' if fator_ph != 1.0 else ''}"
-        f"→ {dose_estimada} mg/L de sulfato de alumínio. "
-        f"(Modo inicial — o modelo aprenderá com os feedbacks dos operadores)"
-    )
-    return dose_estimada, justificativa
+# Modelo em memória, refeito só quando entram jar tests novos.
+_cache = {'chave': None, 'pacote': None}
 
 
-# ── Treinamento ─────────────────────────────────────────────────────────────
+def _bruta_de(leitura):
+    return [getattr(leitura, f) for f in FEATURES]
 
-def treinar_modelo():
-    """
-    Treina RandomForestRegressor com os registros que têm dosagem_aplicada_mgl.
-    Salva o modelo em disco. Retorna (modelo, n_amostras).
-    """
-    from sklearn.ensemble import RandomForestRegressor
-    from sklearn.preprocessing import StandardScaler
-    from sklearn.pipeline import Pipeline
-    import django
-    from django.apps import apps
 
-    if not apps.ready:
-        django.setup()
+def _bruta_proxima(qs, horario, janela_h):
+    """Leitura de água bruta mais próxima de `horario`, dentro da janela."""
+    janela = timedelta(hours=janela_h)
+    candidatos = qs.exclude(turbidez_bruta_ntu=None).filter(
+        horario__gte=horario - janela, horario__lte=horario + janela)
+    melhor = None
+    for c in candidatos:
+        if melhor is None or abs(c.horario - horario) < abs(melhor.horario - horario):
+            melhor = c
+    return melhor
 
+
+def montar_dataset():
+    """Pares (água bruta, dose ótima) a partir dos jar tests registrados."""
     from monitoramento.models import LeituraSensor
 
-    qs = LeituraSensor.objects.exclude(dosagem_aplicada_mgl=None).values(*FEATURES, 'dosagem_aplicada_mgl')
-    registros = list(qs)
-
-    if len(registros) < MIN_AMOSTRAS:
-        return None, len(registros)
-
+    todas = LeituraSensor.objects.exclude(horario=None)
     X, y = [], []
-    for r in registros:
-        linha = [r.get(f) or 0.0 for f in FEATURES]
-        X.append(linha)
-        y.append(r['dosagem_aplicada_mgl'])
-
-    X = np.array(X)
-    y = np.array(y)
-
-    modelo = Pipeline([
-        ('scaler', StandardScaler()),
-        ('rf', RandomForestRegressor(n_estimators=100, random_state=42)),
-    ])
-    modelo.fit(X, y)
-
-    with open(MODELO_PATH, 'wb') as f:
-        pickle.dump({'modelo': modelo, 'n_amostras': len(registros)}, f)
-
-    return modelo, len(registros)
+    for jar in todas.exclude(dose_otima_mgl=None).order_by('horario'):
+        if jar.turbidez_bruta_ntu is not None:
+            linha = _bruta_de(jar)
+        else:
+            par = _bruta_proxima(todas, jar.horario, JANELA_PAREAMENTO_H)
+            if par is None:
+                continue  # ensaio sem água bruta conhecida não ensina nada
+            linha = _bruta_de(par)
+        X.append([np.nan if v is None else float(v) for v in linha])
+        y.append(float(jar.dose_otima_mgl))
+    return np.array(X, dtype=float).reshape(-1, len(FEATURES)), np.array(y, dtype=float)
 
 
-def _carregar_modelo():
-    if not os.path.exists(MODELO_PATH):
-        return None, 0
-    with open(MODELO_PATH, 'rb') as f:
-        dados = pickle.load(f)
-    return dados['modelo'], dados['n_amostras']
+def _treinar(X, y):
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.impute import SimpleImputer
+    from sklearn.model_selection import KFold, cross_val_predict
+    from sklearn.pipeline import Pipeline
+
+    # Coluna nunca preenchida (ex.: ninguém mede alcalinidade): vira 0 para
+    # o imputador não descartá-la e as importâncias seguirem FEATURES.
+    X = X.copy()
+    X[:, np.all(np.isnan(X), axis=0)] = 0.0
+
+    def novo():
+        return Pipeline([
+            # pH, cor ou alcalinidade às vezes ficam em branco: usa a mediana.
+            ('imputer', SimpleImputer(strategy='median')),
+            ('rf', RandomForestRegressor(n_estimators=200, min_samples_leaf=2,
+                                         random_state=42)),
+        ])
+
+    # Erro médio absoluto em validação cruzada: quanto a previsão costuma
+    # errar em ensaios que o modelo não viu. Vai no texto da sugestão.
+    k = min(5, len(y))
+    previsto = cross_val_predict(novo(), X, y,
+                                 cv=KFold(n_splits=k, shuffle=True, random_state=42))
+    mae = float(np.mean(np.abs(previsto - y)))
+
+    modelo = novo().fit(X, y)
+    importancias = dict(zip(FEATURES, modelo.named_steps['rf'].feature_importances_))
+    return {'modelo': modelo, 'n': len(y), 'mae': mae, 'importancias': importancias}
 
 
-# ── Interface principal ──────────────────────────────────────────────────────
+def obter_modelo():
+    """Modelo treinado com os jar tests atuais, ou None se ainda são poucos.
 
-def recomendar_dosagem(leitura):
+    Devolve também quantos ensaios válidos existem, para a tela dizer quantos
+    faltam.
     """
-    Recebe um objeto LeituraSensor e retorna:
-        {
-            'dose_mgl': float,
-            'modo': 'ml' | 'formula',
-            'n_amostras': int,
-            'justificativa': str,
-        }
-    Retorna None se não houver dados suficientes para estimar.
-    """
+    X, y = montar_dataset()
+    n = len(y)
+    if n < MIN_JAR_TESTS:
+        return None, n
+
+    chave = (n, float(y.sum()), float(np.nansum(X)))
+    if _cache['chave'] != chave:
+        _cache['pacote'] = _treinar(X, y)
+        _cache['chave'] = chave
+    return _cache['pacote'], n
+
+
+def entrada_atual(leitura=None, agora=None):
+    """Água bruta usada para prever: a da leitura, ou a mais recente."""
     from monitoramento.models import LeituraSensor
 
-    n_feedbacks = LeituraSensor.objects.exclude(dosagem_aplicada_mgl=None).count()
+    if leitura is not None and leitura.turbidez_bruta_ntu is not None:
+        return leitura
+    qs = LeituraSensor.objects.exclude(horario=None).exclude(turbidez_bruta_ntu=None)
+    if agora is not None:
+        qs = qs.filter(horario__gte=agora - timedelta(hours=VALIDADE_BRUTA_H))
+    return qs.order_by('-horario').first()
 
-    # Com feedbacks suficientes: tenta usar ou treinar o modelo
-    if n_feedbacks >= MIN_AMOSTRAS:
-        modelo, n_treino = _carregar_modelo()
 
-        # Retreina se o modelo está desatualizado (mais 10 registros novos)
-        if modelo is None or n_feedbacks >= n_treino + 10:
-            modelo, n_treino = treinar_modelo()
+def prever_dose(leitura=None, agora=None):
+    """
+    Prevê a dose ótima de sulfato (mg/L) para a água bruta atual.
 
-        if modelo is not None:
-            entrada = np.array([[
-                getattr(leitura, f) or 0.0 for f in FEATURES
-            ]])
-            dose = round(float(modelo.predict(entrada)[0]), 1)
-            dose = max(5.0, min(dose, 80.0))
+    Retorna:
+        {'dose_mgl', 'n_jar_tests', 'mae', 'fator_principal',
+         'fonte' (leitura de água bruta usada)}
+        ou {'faltam': k, 'n_jar_tests': n} se ainda há poucos ensaios,
+        ou None se não há água bruta recente para usar como entrada.
+    """
+    pacote, n = obter_modelo()
+    if pacote is None:
+        return {'faltam': MIN_JAR_TESTS - n, 'n_jar_tests': n}
 
-            # Importância das features para explicar a predição
-            rf = modelo.named_steps['rf']
-            importancias = sorted(
-                zip(FEATURES, rf.feature_importances_),
-                key=lambda x: x[1], reverse=True
-            )
-            fator_principal = importancias[0][0].replace('_', ' ')
-
-            justificativa = (
-                f"Modelo treinado com {n_treino} registros reais. "
-                f"Principal fator considerado: {fator_principal}. "
-                f"Dose recomendada: {dose} mg/L de sulfato de alumínio."
-            )
-            return {'dose_mgl': dose, 'modo': 'ml', 'n_amostras': n_treino, 'justificativa': justificativa}
-
-    # Cold start: fórmula especialista
-    dose, justificativa = _dosagem_por_formula(
-        leitura.turbidez_bruta_ntu,
-        leitura.ph_bruto,
-        leitura.vazao_m3_dia,
-    )
-    if dose is None:
+    fonte = entrada_atual(leitura, agora)
+    if fonte is None:
         return None
 
-    return {'dose_mgl': dose, 'modo': 'formula', 'n_amostras': n_feedbacks, 'justificativa': justificativa}
+    x = np.array([[np.nan if v is None else float(v) for v in _bruta_de(fonte)]])
+    dose = round(float(pacote['modelo'].predict(x)[0]), 1)
+    principal = max(pacote['importancias'], key=pacote['importancias'].get)
+    return {
+        'dose_mgl': dose,
+        'n_jar_tests': pacote['n'],
+        'mae': round(pacote['mae'], 1),
+        'fator_principal': NOMES[principal],
+        'fonte': fonte,
+    }
